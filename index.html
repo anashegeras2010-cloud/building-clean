@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>إدارة نظافة العمارة</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
+    .toast-visible { opacity: 1 !important; transform: translateY(0) !important; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen">
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden opacity-0 translate-y-3 transition-all duration-300 px-5 py-3 rounded-2xl shadow-xl text-sm font-bold text-white flex items-center gap-2 whitespace-nowrap">
+    <span id="toastIcon"></span>
+    <span id="toastMessage"></span>
+  </div>
+
+  <header class="bg-slate-900 text-white px-4 py-4 shadow">
+    <div class="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="text-lg font-black">نظام متابعة نظافة العمارة</h1>
+        <p id="roleSubtitle" class="text-xs text-slate-300"></p>
+      </div>
+      <div id="adminControls" class="hidden items-center gap-2">
+        <button type="button" onclick="switchMode('admin')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950">المدير</button>
+        <button type="button" onclick="switchMode('guard')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-700 text-white">الحارس</button>
+        <button type="button" onclick="switchMode('resident')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-700 text-white">الساكن</button>
+        <button type="button" onclick="resetAllData()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-red-600 text-white">تصفير</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto p-4 space-y-5">
+    <!-- واجهة الساكن -->
+    <section id="residentView" class="hidden bg-white rounded-2xl shadow p-5 space-y-4">
+      <div class="flex items-center justify-between border-b pb-3">
+        <div>
+          <h2 class="text-base font-black">طلب استلام نفايات الشقة</h2>
+          <p class="text-xs text-slate-500">اختر شقتك وأرسل الطلب للحارس</p>
+        </div>
+        <span class="text-xs font-bold bg-slate-100 px-3 py-1 rounded-full">واجهة الساكن</span>
+      </div>
+
+      <form id="residentForm" onsubmit="handleResidentSubmit(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <select id="resAptSelect" class="border rounded-xl px-3 py-2.5 text-sm font-bold bg-slate-50"></select>
+        <input id="resNoteInput" type="text" placeholder="ملاحظة اختيارية (مثال: كيس إضافي)" class="border rounded-xl px-3 py-2.5 text-sm bg-slate-50" />
+        <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-xl py-2.5 text-sm">طلّعت القمامة</button>
+      </form>
+
+      <div id="residentStatusCard" class="p-4 rounded-xl bg-slate-50 border text-sm font-bold"></div>
+    </section>
+
+    <!-- واجهة الحارس والمدير -->
+    <section id="guardView" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl shadow p-5">
+        <div class="flex items-center justify-between mb-4">
+          <div class="flex items-center gap-2">
+            <h2 class="text-base font-black">الطلبات الحالية</h2>
+            <span id="pendingBadge" class="w-2.5 h-2.5 rounded-full bg-slate-300 inline-block"></span>
+          </div>
+          <span id="activeListCount" class="text-xs font-black bg-slate-100 px-3 py-1 rounded-full">0 طلبات</span>
+        </div>
+        <div id="activeRequestsList" class="space-y-2"></div>
+      </div>
+
+      <div class="bg-white rounded-2xl shadow p-5">
+        <h2 class="text-base font-black mb-4">مخطط العمارة (الملحق + 4 أدوار)</h2>
+        <div id="buildingFloors" class="space-y-3"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const FLOORS = [
+      { label: 'الملحق', leftApt: 9, rightApt: 10 },
+      { label: 'الدور 4', leftApt: 7, rightApt: 8 },
+      { label: 'الدور 3', leftApt: 5, rightApt: 6 },
+      { label: 'الدور 2', leftApt: 3, rightApt: 4 },
+      { label: 'الدور 1', leftApt: 1, rightApt: 2 }
+    ];
+
+    const APT_FLOOR_MAP = {
+      1: 'الدور 1', 2: 'الدور 1',
+      3: 'الدور 2', 4: 'الدور 2',
+      5: 'الدور 3', 6: 'الدور 3',
+      7: 'الدور 4', 8: 'الدور 4',
+      9: 'الملحق', 10: 'الملحق'
+    };
+
+    const STORAGE_KEY = 'building_clean_state_v1';
+
+    function getInitialRole() {
+      const params = new URLSearchParams(window.location.search);
+      const role = params.get('role');
+      if (role === 'admin' || role === 'guard' || role === 'resident') return role;
+      return 'resident';
+    }
+
+    const INITIAL_ROLE = getInitialRole();
+    const IS_ADMIN_LINK = INITIAL_ROLE === 'admin';
+
+    function defaultState() {
+      const apartments = {};
+      for (let i = 1; i <= 10; i++) {
+        apartments[i] = { status: 'clean', note: '', requestedAt: null, collectedAt: null };
+      }
+      return { role: INITIAL_ROLE, apartments };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        return {
+          role: IS_ADMIN_LINK ? (parsed.role || 'admin') : INITIAL_ROLE,
+          apartments: { ...defaultState().apartments, ...(parsed.apartments || {}) }
+        };
+      } catch {
+        return defaultState();
+      }
+    }
+
+    let state = loadState();
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function showToast(message, type = 'success') {
+      const toast = document.getElementById('toast');
+      const icon = document.getElementById('toastIcon');
+      const msg = document.getElementById('toastMessage');
+      icon.textContent = type === 'alert' ? '!' : '✓';
+      msg.textContent = message;
+      toast.className = `fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl shadow-xl text-sm font-bold text-white flex items-center gap-2 whitespace-nowrap transition-all duration-300 ${
+        type === 'alert' ? 'bg-red-600' : 'bg-emerald-700'
+      }`;
+      toast.classList.remove('hidden');
+      void toast.offsetWidth;
+      toast.classList.add('toast-visible');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        toast.classList.remove('toast-visible');
+        setTimeout(() => toast.classList.add('hidden'), 250);
+      }, 2500);
+    }
+
+    function switchMode(newMode) {
+      if (!IS_ADMIN_LINK) return;
+      state.role = newMode;
+      saveState();
+      renderAll();
+    }
+
+    function resetAllData() {
+      if (!IS_ADMIN_LINK) return;
+      state = defaultState();
+      state.role = 'admin';
+      saveState();
+      renderAll();
+      showToast('تم تصفير جميع الحالات');
+    }
+
+    function handleResidentSubmit(e) {
+      e.preventDefault();
+      const aptNum = Number(document.getElementById('resAptSelect').value);
+      const note = document.getElementById('resNoteInput').value.trim();
+      state.apartments[aptNum] = {
+        status: 'pending',
+        note,
+        requestedAt: Date.now(),
+        collectedAt: null
+      };
+      saveState();
+      document.getElementById('resNoteInput').value = '';
+      showToast(`تم إرسال طلب شقة ${aptNum}`);
+      renderAll();
+    }
+
+    function guardCollectApartment(aptNum) {
+      const apt = state.apartments[aptNum];
+      if (!apt || apt.status !== 'pending') return;
+      apt.status = 'clean';
+      apt.note = '';
+      apt.collectedAt = Date.now();
+      apt.requestedAt = null;
+      saveState();
+      showToast(`تم استلام شقة ${aptNum}`, 'success');
+      renderAll();
+    }
+
+    function createApartmentButton(aptNum) {
+      const apt = state.apartments[aptNum];
+      const isPending = apt && apt.status === 'pending';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `relative w-full min-h-[72px] rounded-xl flex flex-col items-center justify-center px-3 py-2 transition-all ${
+        isPending
+          ? 'bg-red-600 hover:bg-red-700 text-white shadow cursor-pointer'
+          : 'bg-emerald-50 text-emerald-900 border border-emerald-200 cursor-default'
+      }`;
+      if (isPending) {
+        btn.onclick = () => guardCollectApartment(aptNum);
+      }
+      const statusText = isPending ? 'بانتظار الاستلام' : 'نظيف';
+      const noteHtml = isPending && apt.note ? `<span class="text-[10px] opacity-90 truncate max-w-full">${apt.note}</span>` : '';
+      btn.innerHTML = `<span class="text-sm font-black">شقة ${aptNum}</span><span class="text-[11px] font-bold mt-0.5">${statusText}</span>${noteHtml}`;
+      return btn;
+    }
+
+    function renderBuilding() {
+      const container = document.getElementById('buildingFloors');
+      container.innerHTML = '';
+      FLOORS.forEach((floor) => {
+        const row = document.createElement('div');
+        row.className = 'grid grid-cols-3 items-center gap-2 sm:gap-3 w-full';
+        const rightCell = document.createElement('div');
+        rightCell.appendChild(createApartmentButton(floor.rightApt));
+        const centerCell = document.createElement('div');
+        centerCell.className = 'text-center py-2';
+        centerCell.innerHTML = `<span class="text-xs font-black text-slate-800 bg-slate-100 border border-slate-300 px-3 py-1 rounded-full">${floor.label}</span>`;
+        const leftCell = document.createElement('div');
+        leftCell.appendChild(createApartmentButton(floor.leftApt));
+        row.append(rightCell, centerCell, leftCell);
+        container.appendChild(row);
+      });
+    }
+
+    function renderActiveList() {
+      const list = document.getElementById('activeRequestsList');
+      const pending = [];
+      for (let i = 1; i <= 10; i++) {
+        if (state.apartments[i].status === 'pending') {
+          pending.push({ num: i, ...state.apartments[i] });
+        }
+      }
+      document.getElementById('activeListCount').textContent = `${pending.length} طلبات`;
+      const badge = document.getElementById('pendingBadge');
+      badge.className = `w-2.5 h-2.5 rounded-full inline-block ${pending.length ? 'bg-red-600 animate-pulse' : 'bg-emerald-500'}`;
+
+      list.innerHTML = '';
+      if (!pending.length) {
+        list.innerHTML = '<div class="text-center py-4 text-slate-500 text-xs font-bold bg-slate-50 rounded-xl">لا توجد طلبات حالياً</div>';
+        return;
+      }
+
+      pending.forEach((item) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-3 p-3 rounded-xl bg-red-50 border border-red-200';
+        const noteText = item.note ? ` — ${item.note}` : '';
+        row.innerHTML = `
+          <div>
+            <p class="text-sm font-black text-slate-900">شقة ${item.num} - ${APT_FLOOR_MAP[item.num]}</p>
+            <p class="text-xs text-red-700 font-semibold">بانتظار الاستلام${noteText}</p>
+          </div>
+        `;
+        const actionBtn = document.createElement('button');
+        actionBtn.type = 'button';
+        actionBtn.textContent = 'تم الاستلام';
+        actionBtn.onclick = () => guardCollectApartment(item.num);
+        actionBtn.className = 'px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-black shrink-0';
+        row.appendChild(actionBtn);
+        list.appendChild(row);
+      });
+    }
+
+    function populateResidentSelect() {
+      const sel = document.getElementById('resAptSelect');
+      if (sel.options.length) return;
+      for (let i = 1; i <= 10; i++) {
+        const opt = document.createElement('option');
+        opt.value = i;
+        opt.textContent = `شقة ${i} (${APT_FLOOR_MAP[i]})`;
+        sel.appendChild(opt);
+      }
+      sel.addEventListener('change', renderResidentStatus);
+    }
+
+    function renderResidentStatus() {
+      const aptNum = Number(document.getElementById('resAptSelect').value || 1);
+      const apt = state.apartments[aptNum];
+      const box = document.getElementById('residentStatusCard');
+      if (apt.status === 'pending') {
+        box.className = 'p-4 rounded-xl bg-amber-50 border border-amber-300 text-sm font-bold text-amber-950';
+        box.textContent = `حالة شقة ${aptNum}: تم إرسال الطلب وبانتظار استلام الحارس.`;
+      } else {
+        box.className = 'p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-sm font-bold text-emerald-900';
+        box.textContent = `حالة شقة ${aptNum}: لا يوجد طلب معلق حالياً.`;
+      }
+    }
+
+    function renderAll() {
+      const activeRole = IS_ADMIN_LINK ? state.role : INITIAL_ROLE;
+      const adminControls = document.getElementById('adminControls');
+      adminControls.classList.toggle('hidden', !IS_ADMIN_LINK);
+      adminControls.classList.toggle('flex', IS_ADMIN_LINK);
+
+      const subtitle = document.getElementById('roleSubtitle');
+      if (activeRole === 'admin') subtitle.textContent = 'وضع المدير — صلاحيات كاملة';
+      else if (activeRole === 'guard') subtitle.textContent = 'وضع الحارس — استلام الطلبات فقط';
+      else subtitle.textContent = 'وضع الساكن — إرسال طلب الشقة فقط';
+
+      const isResident = activeRole === 'resident';
+      document.getElementById('residentView').classList.toggle('hidden', !isResident);
+      document.getElementById('guardView').classList.toggle('hidden', isResident);
+
+      if (isResident) {
+        populateResidentSelect();
+        renderResidentStatus();
+      } else {
+        renderActiveList();
+        renderBuilding();
+      }
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
