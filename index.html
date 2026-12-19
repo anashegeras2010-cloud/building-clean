@@ -4,6 +4,20 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>نظافة العمارة</title>
+  <meta name="theme-color" content="#0d6e8c" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="نظافة العمارة" />
+  <script>
+    // أيقونة واسم التثبيت حسب الدور: مدير / حارس / مالك
+    (function(){
+      var role=(new URLSearchParams(location.search).get('role')||'admin').toLowerCase();
+      if(!['admin','guard','resident'].includes(role)) role='admin';
+      var m=document.createElement('link'); m.rel='manifest'; m.href='manifest-'+role+'.webmanifest'; document.head.appendChild(m);
+      var a=document.createElement('link'); a.rel='apple-touch-icon'; a.href=''+role+'-apple.png'; document.head.appendChild(a);
+      var f=document.createElement('link'); f.rel='icon'; f.type='image/png'; f.href=''+role+'-192.png'; document.head.appendChild(f);
+    })();
+  </script>
   <!-- خط تجوال العربي لوضوح عالي -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -483,6 +497,21 @@
     </div>
   </div>
 
+  <!-- مزامنة فورية عبر Firebase: ضع بيانات مشروعك هنا -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+  <script>
+    window.FIREBASE_CONFIG = {
+      apiKey: "AIzaSyDYIRZNp6cAZySISq59PDi_aheFB32S2Ns",
+      authDomain: "building-clean.firebaseapp.com",
+      databaseURL: "https://building-clean-default-rtdb.firebaseio.com",
+      projectId: "building-clean",
+      storageBucket: "building-clean.firebasestorage.app",
+      messagingSenderId: "508747686374",
+      appId: "1:508747686374:web:d9b28440b5928be4fc7627"
+    };
+  </script>
+
   <script>
     const STORAGE_KEY = 'building_cleanliness_app_v2';
     const ADMIN_PIN = '9999';
@@ -601,12 +630,59 @@
     let toastTimer = null;
     let audioCtx = null;
 
+
+    // ===== مزامنة فورية: طلب المالك يصل الحارس لحظياً بدون تحديث =====
+    const CLIENT_ID = Math.random().toString(36).slice(2);
+    let dbRef = null, applyingRemote = false;
+    function initRealtimeSync() {
+      try {
+        if (!window.firebase || !window.FIREBASE_CONFIG || window.FIREBASE_CONFIG.apiKey.includes('ضع')) {
+          console.warn('Firebase غير مهيأ بعد: ضع بيانات المشروع في FIREBASE_CONFIG');
+          return;
+        }
+        firebase.initializeApp(window.FIREBASE_CONFIG);
+        dbRef = firebase.database().ref('buildingClean/state');
+        dbRef.on('value', snap => {
+          const remote = snap.val();
+          if (!remote || remote.updatedBy === CLIENT_ID) return;
+          const before = JSON.stringify(state.apartments);
+          applyingRemote = true;
+          if (remote.apartments) state.apartments = remote.apartments;
+          if (remote.pins) state.pins = { ...getDefaultPins(), ...remote.pins };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          renderAll();
+          applyingRemote = false;
+          // تنبيه صوتي للحارس عند وصول طلب جديد
+          if (ACTIVE_ROLE !== 'resident' && before !== JSON.stringify(state.apartments)) {
+            const newPending = Object.entries(state.apartments)
+              .filter(([n,a]) => a.status === 'pending')
+              .map(([n]) => n);
+            if (newPending.length) {
+              playChime();
+              showToast('طلب رفع قمامة: شقة ' + newPending.join('، '), 'alert');
+              if (navigator.vibrate) navigator.vibrate([200,100,200]);
+            }
+          }
+        });
+      } catch (e) { console.warn('تعذر بدء المزامنة', e); }
+    }
+    function pushStateToCloud() {
+      if (!dbRef || applyingRemote) return;
+      dbRef.set({
+        apartments: state.apartments,
+        pins: state.pins,
+        updatedAt: Date.now(),
+        updatedBy: CLIENT_ID
+      }).catch(e => console.warn('تعذر الحفظ السحابي', e));
+    }
+
     function saveState() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch {
         // تجاهل خطأ التخزين في حال عدم توفره
       }
+      pushStateToCloud();
     }
 
     // تنبيه صوتي لطيف عند وصول طلب جديد للحارس
@@ -1131,7 +1207,19 @@
     window.addEventListener('DOMContentLoaded', () => {
       populateApartmentSelects();
       renderAll();
+    initRealtimeSync();
     });
+  </script>
+  <button id="installBtn" type="button" style="display:none;position:fixed;bottom:18px;inset-inline:18px;z-index:60;padding:14px;border-radius:16px;background:#047857;color:#fff;font-weight:900;font-family:Tajawal,sans-serif;box-shadow:0 10px 25px rgba(0,0,0,.25)">📲 تثبيت التطبيق على الجوال</button>
+  <script>
+    let deferredInstallPrompt=null;
+    window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstallPrompt=e;document.getElementById('installBtn').style.display='block';});
+    document.getElementById('installBtn').addEventListener('click',async()=>{
+      if(!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt(); await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt=null; document.getElementById('installBtn').style.display='none';
+    });
+    if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js'));}
   </script>
 </body>
 </html>
