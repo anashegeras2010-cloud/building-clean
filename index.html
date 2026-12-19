@@ -3,319 +3,1135 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>إدارة نظافة العمارة</title>
+  <title>نظافة العمارة</title>
+  <!-- خط تجوال العربي لوضوح عالي -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
+
   <style>
-    body { font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
-    .toast-visible { opacity: 1 !important; transform: translateY(0) !important; }
+    body {
+      font-family: 'Tajawal', sans-serif;
+      background-color: #EEF2F6;
+      -webkit-tap-highlight-color: transparent;
+      color: #1E293B;
+    }
+
+    /* ألوان واجهة العمارة المتوازنة */
+    .building-sand {
+      background: linear-gradient(180deg, #E8DEC8 0%, #DFD3BA 100%);
+    }
+    .building-stone {
+      background-color: #F3EFE6;
+      background-image:
+        linear-gradient(rgba(100, 116, 139, 0.16) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(100, 116, 139, 0.12) 1px, transparent 1px);
+      background-size: 32px 16px;
+    }
+    .building-pillar {
+      background: linear-gradient(90deg, #1F2937 0%, #374151 50%, #1F2937 100%);
+    }
+
+    /* حالة الشقة النظيفة */
+    .apt-clean {
+      background: linear-gradient(145deg, #D1FAE5 0%, #A7F3D0 100%);
+      border: 2px solid #10B981;
+      color: #065F46;
+      box-shadow: 0 2px 6px rgba(16, 185, 129, 0.15);
+    }
+
+    /* تأثير الوميض الأحمر النابض للشقق التي طلبت رفع القمامة */
+    @keyframes redPulse {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.65), 0 4px 12px rgba(220, 38, 38, 0.35);
+        transform: scale(1);
+      }
+      50% {
+        box-shadow: 0 0 0 7px rgba(220, 38, 38, 0), 0 6px 18px rgba(185, 28, 28, 0.6);
+        transform: scale(1.03);
+      }
+    }
+    .apt-alert {
+      background: linear-gradient(145deg, #DC2626 0%, #B91C1C 100%);
+      border: 2px solid #FECACA;
+      color: #FFFFFF;
+      animation: redPulse 1.5s infinite ease-in-out;
+    }
+
+    /* تأثير الاستلام المؤقت */
+    .apt-collected-flash {
+      background: linear-gradient(145deg, #059669 0%, #047857 100%);
+      border: 2px solid #A7F3D0;
+      color: #FFFFFF;
+      box-shadow: 0 4px 12px rgba(4, 120, 87, 0.35);
+    }
+
+    /* حركة ظهور الإشعار (Toast) */
+    @keyframes toastSlideUp {
+      from { transform: translate(-50%, 24px); opacity: 0; }
+      to { transform: translate(-50%, 0); opacity: 1; }
+    }
+    .toast-visible {
+      animation: toastSlideUp 0.25s ease-out forwards;
+    }
   </style>
 </head>
-<body class="bg-slate-100 text-slate-900 min-h-screen">
-  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden opacity-0 translate-y-3 transition-all duration-300 px-5 py-3 rounded-2xl shadow-xl text-sm font-bold text-white flex items-center gap-2 whitespace-nowrap">
-    <span id="toastIcon"></span>
-    <span id="toastMessage"></span>
-  </div>
+<body class="min-h-screen flex flex-col">
 
-  <header class="bg-slate-900 text-white px-4 py-4 shadow">
-    <div class="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <h1 class="text-lg font-black">نظام متابعة نظافة العمارة</h1>
-        <p id="roleSubtitle" class="text-xs text-slate-300"></p>
+  <!-- الشريط العلوي والتبديل بين الوضعين -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
+    <div class="max-w-xl mx-auto px-4 py-3">
+      <!-- العنوان الرئيسي وملخص الطلبات -->
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-slate-800 text-white flex items-center justify-center shadow-sm shrink-0">
+            <!-- أيقونة مبنى -->
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect>
+              <path d="M9 22v-4h6v4"></path>
+              <path d="M8 6h.01M16 6h.01M12 6h.01M12 10h.01M16 10h.01M8 10h.01M12 14h.01M16 14h.01M8 14h.01"></path>
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-lg font-black text-slate-900 leading-tight">نظافة العمارة</h1>
+            <p class="text-xs text-slate-500 font-medium">الملحق + 4 أدوار (10 شقق)</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="soundToggleBtn" type="button" onclick="toggleSound()" title="تفعيل أو كتم التنبيه الصوتي"
+            class="w-9 h-9 rounded-full border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 flex items-center justify-center transition cursor-pointer">
+            <span id="soundIcon" class="text-sm">🔔</span>
+          </button>
+          <button id="adminSettingsBtn" type="button" onclick="openAdminModal()" title="إدارة رموز الشقق (المشرف)"
+            class="w-9 h-9 rounded-full border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 flex items-center justify-center transition cursor-pointer">
+            <span class="text-sm">⚙️</span>
+          </button>
+          <div id="pendingBadge" class="px-3 py-1.5 rounded-full text-xs font-extrabold flex items-center gap-1.5 bg-red-50 text-[#DC2626] border border-red-200">
+            <span class="w-2 h-2 rounded-full bg-[#DC2626] animate-pulse"></span>
+            <span id="pendingCountText">طلبان</span>
+          </div>
+        </div>
       </div>
-      <div id="adminControls" class="hidden items-center gap-2">
-        <button type="button" onclick="switchMode('admin')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950">المدير</button>
-        <button type="button" onclick="switchMode('guard')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-700 text-white">الحارس</button>
-        <button type="button" onclick="switchMode('resident')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-700 text-white">الساكن</button>
-        <button type="button" onclick="resetAllData()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-red-600 text-white">تصفير</button>
+
+      <!-- أزرار التبديل بين وضع الحارس ووضع الساكن (تظهر للمدير فقط) -->
+      <div id="roleTabsWrapper" class="grid grid-cols-2 gap-2.5 bg-slate-100 p-1.5 rounded-2xl border border-slate-200">
+        <button id="tabGuard" type="button" onclick="switchMode('guard')"
+          class="py-2.5 px-3 rounded-xl text-sm font-extrabold flex items-center justify-center gap-2 transition cursor-pointer">
+          <!-- أيقونة حارس بقبعة وشارة -->
+          <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 10h16"></path>
+            <path d="M6 10V7l6-3 6 3v3"></path>
+            <circle cx="12" cy="14" r="3"></circle>
+            <path d="M6 21v-1a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v1"></path>
+            <path d="M12 6.5h.01"></path>
+          </svg>
+          <span>وضع الحارس</span>
+        </button>
+
+        <button id="tabResident" type="button" onclick="switchMode('resident')"
+          class="py-2.5 px-3 rounded-xl text-sm font-extrabold flex items-center justify-center gap-2 transition cursor-pointer">
+          <!-- أيقونة منزل مع شخص -->
+          <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 10.5 12 3l9 7.5"></path>
+            <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"></path>
+            <circle cx="12" cy="13" r="2"></circle>
+            <path d="M8.5 19a3.5 3.5 0 0 1 7 0"></path>
+          </svg>
+          <span>وضع الساكن</span>
+        </button>
+      </div>
+
+      <!-- شريط نسخ الروابط السريعة (يظهر للمدير فقط) -->
+      <div id="adminShareLinksBar" class="hidden mt-2.5 pt-2.5 border-t border-slate-200 flex items-center gap-2 flex-wrap">
+        <span class="text-[11px] font-extrabold text-slate-500">نسخ الروابط:</span>
+        <button type="button" onclick="copyRoleLink('admin')" class="text-[11px] font-extrabold px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-white transition cursor-pointer">رابط المدير</button>
+        <button type="button" onclick="copyRoleLink('guard')" class="text-[11px] font-extrabold px-2.5 py-1 rounded-lg bg-[#0284C7] hover:bg-sky-700 text-white transition cursor-pointer">رابط الحارس</button>
+        <button type="button" onclick="copyRoleLink('resident')" class="text-[11px] font-extrabold px-2.5 py-1 rounded-lg bg-[#047857] hover:bg-emerald-800 text-white transition cursor-pointer">رابط المالك</button>
       </div>
     </div>
   </header>
 
-  <main class="max-w-4xl mx-auto p-4 space-y-5">
-    <!-- واجهة الساكن -->
-    <section id="residentView" class="hidden bg-white rounded-2xl shadow p-5 space-y-4">
-      <div class="flex items-center justify-between border-b pb-3">
-        <div>
-          <h2 class="text-base font-black">طلب استلام نفايات الشقة</h2>
-          <p class="text-xs text-slate-500">اختر شقتك وأرسل الطلب للحارس</p>
+  <!-- المحتوى الرئيسي -->
+  <main class="flex-1 w-full max-w-xl mx-auto px-4 py-5 pb-12 space-y-5">
+
+    <!-- ==================== وضع الحارس ==================== -->
+    <section id="guardView" class="space-y-4">
+      <!-- بطاقة عنوان وتعليمات الحارس -->
+      <div class="flex items-center gap-3 bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm">
+        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-[#0EA5E9] to-[#0284C7] text-white flex items-center justify-center shrink-0 shadow-sm">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 10h16"></path>
+            <path d="M6 10V7l6-3 6 3v3"></path>
+            <circle cx="12" cy="14" r="3"></circle>
+            <path d="M6 21v-1a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v1"></path>
+          </svg>
         </div>
-        <span class="text-xs font-bold bg-slate-100 px-3 py-1 rounded-full">واجهة الساكن</span>
+        <div class="flex-1">
+          <h2 class="text-sm font-black text-slate-900">لوحة متابعة الحارس</h2>
+          <p class="text-xs text-slate-500 font-medium mt-0.5">اضغط على أي شقة مضاءة باللون الأحمر لتسجيل استلام القمامة فوراً.</p>
+        </div>
       </div>
 
-      <form id="residentForm" onsubmit="handleResidentSubmit(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <select id="resAptSelect" class="border rounded-xl px-3 py-2.5 text-sm font-bold bg-slate-50"></select>
-        <input id="resNoteInput" type="text" placeholder="ملاحظة اختيارية (مثال: كيس إضافي)" class="border rounded-xl px-3 py-2.5 text-sm bg-slate-50" />
-        <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-xl py-2.5 text-sm">طلّعت القمامة</button>
-      </form>
+      <!-- دليل الألوان -->
+      <div class="flex items-center justify-center gap-5 bg-white rounded-xl py-2.5 px-4 border border-slate-200 text-xs font-bold text-slate-700 shadow-sm">
+        <div class="flex items-center gap-2">
+          <span class="w-3.5 h-3.5 rounded-full bg-[#DC2626] animate-pulse"></span>
+          <span>طلب رفع قمامة</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="w-3.5 h-3.5 rounded-full bg-[#10B981]"></span>
+          <span>شقة نظيفة</span>
+        </div>
+      </div>
 
-      <div id="residentStatusCard" class="p-4 rounded-xl bg-slate-50 border text-sm font-bold"></div>
-    </section>
+      <!-- مجسم واجهة العمارة الكاملة بدون أي قص -->
+      <div class="rounded-3xl border border-slate-300/90 shadow-md bg-gradient-to-b from-slate-200/80 via-sky-50 to-slate-200/90 pt-6 px-2 sm:px-5 pb-0">
+        <div class="w-full max-w-lg mx-auto">
 
-    <!-- واجهة الحارس والمدير -->
-    <section id="guardView" class="hidden space-y-5">
-      <div class="bg-white rounded-2xl shadow p-5">
-        <div class="flex items-center justify-between mb-4">
-          <div class="flex items-center gap-2">
-            <h2 class="text-base font-black">الطلبات الحالية</h2>
-            <span id="pendingBadge" class="w-2.5 h-2.5 rounded-full bg-slate-300 inline-block"></span>
+          <!-- السترة العلوية للسطح -->
+          <div class="flex items-end justify-between px-1">
+            <div class="w-[24%] h-3.5 bg-[#DFD3BA] border-t-2 border-x border-[#B8AA93] rounded-t-sm"></div>
+            <div class="w-[44%] h-6 building-stone border-t-2 border-x border-[#B8AA93] rounded-t-md flex items-center justify-center">
+              <span class="text-[10px] font-bold text-slate-500 tracking-wide">واجهة العمارة</span>
+            </div>
+            <div class="w-[24%] h-3.5 bg-[#DFD3BA] border-t-2 border-x border-[#B8AA93] rounded-t-sm"></div>
           </div>
-          <span id="activeListCount" class="text-xs font-black bg-slate-100 px-3 py-1 rounded-full">0 طلبات</span>
+
+          <!-- جسم العمارة (الملحق + 4 أدوار) -->
+          <div class="building-sand border-x-2 border-[#B8AA93] relative shadow-inner">
+            <!-- الأعمدة الفحمية الجانبية والعمود الحجري الأوسط في الخلفية -->
+            <div class="pointer-events-none absolute inset-0 flex justify-center">
+              <div class="w-2.5 sm:w-3.5 h-full building-pillar"></div>
+              <div class="w-[34%] sm:w-[32%] h-full building-stone border-x border-slate-400/50"></div>
+              <div class="w-2.5 sm:w-3.5 h-full building-pillar"></div>
+            </div>
+
+            <!-- صفوف الأدوار (يتم رسمها بالكامل بالجافاسكريبت) -->
+            <div id="buildingFloors" class="relative z-10 py-3 px-2 sm:px-3.5 flex flex-col gap-3 w-full">
+              <!-- حقن ديناميكي للأدوار من الملحق إلى الدور 1 -->
+            </div>
+          </div>
+
+          <!-- الكورنيش الفاصل فوق الدور الأرضي -->
+          <div class="h-3 bg-white border-y border-slate-300 shadow-sm -mx-1 rounded-sm"></div>
+
+          <!-- الدور الأرضي: مداخل مواقف معمارية وبوابة رئيسية واقعية -->
+          <div class="bg-[#D5CBB5] border-x-2 border-[#A89B84] px-2 sm:px-3 pt-2.5 pb-0 grid grid-cols-5 gap-1.5 sm:gap-2 items-end">
+            <!-- مدخل موقف يمين (فتحة معمارية مظللة بدون نص أو سيارات) -->
+            <div class="col-span-2 flex items-end gap-1.5 h-20 sm:h-24">
+              <div class="w-2.5 sm:w-3 h-full bg-[#EFE7D8] border-x border-[#B8AA93] rounded-t-xs shrink-0"></div>
+              <div class="flex-1 h-[92%] rounded-t-md border-t-2 border-x border-[#948875] overflow-hidden relative shadow-inner"
+                style="background: linear-gradient(180deg, #111827 0%, #1F2937 45%, #374151 82%, #4B5563 100%);">
+                <div class="absolute inset-x-0 top-0 h-3 bg-black/50"></div>
+                <div class="absolute bottom-0 inset-x-0 h-3 bg-gradient-to-t from-stone-400/40 to-transparent"></div>
+              </div>
+              <div class="w-2.5 sm:w-3 h-full bg-[#EFE7D8] border-x border-[#B8AA93] rounded-t-xs shrink-0"></div>
+            </div>
+
+            <!-- بوابة العمارة الرئيسية (واقعية بإطار أسود وزجاج مزخرف وإنارة ونباتات) -->
+            <div class="col-span-1 relative h-20 sm:h-24 flex flex-col items-center justify-end">
+              <!-- إنارة جانبية دافئة -->
+              <div class="absolute top-3 -right-1 w-1.5 h-3.5 rounded-sm bg-amber-200 border border-slate-700 shadow-[0_0_8px_rgba(251,191,36,0.9)] z-10"></div>
+              <div class="absolute top-3 -left-1 w-1.5 h-3.5 rounded-sm bg-amber-200 border border-slate-700 shadow-[0_0_8px_rgba(251,191,36,0.9)] z-10"></div>
+
+              <!-- إطار البوابة -->
+              <div class="w-[88%] h-[88%] bg-slate-900 rounded-t-md border-2 border-slate-700 p-[3px] shadow-md flex gap-[2px] relative">
+                <!-- دلفة الباب اليمنى -->
+                <div class="flex-1 bg-gradient-to-b from-slate-700 via-slate-800 to-slate-900 border border-slate-600/80 relative flex items-center justify-center">
+                  <div class="w-[60%] h-[72%] border border-slate-400/40 bg-sky-100/10 rounded-[1px]"></div>
+                  <div class="absolute left-[2px] top-1/2 -translate-y-1/2 w-[2px] h-3 bg-amber-300/90 rounded-full"></div>
+                </div>
+                <!-- دلفة الباب اليسرى -->
+                <div class="flex-1 bg-gradient-to-b from-slate-700 via-slate-800 to-slate-900 border border-slate-600/80 relative flex items-center justify-center">
+                  <div class="w-[60%] h-[72%] border border-slate-400/40 bg-sky-100/10 rounded-[1px]"></div>
+                  <div class="absolute right-[2px] top-1/2 -translate-y-1/2 w-[2px] h-3 bg-amber-300/90 rounded-full"></div>
+                </div>
+              </div>
+
+              <!-- أصيص نبات يمين -->
+              <div class="hidden sm:flex flex-col items-center absolute bottom-1 -right-2.5 z-20">
+                <div class="w-3.5 h-4 rounded-full bg-gradient-to-t from-emerald-800 to-emerald-500 border border-emerald-900/40"></div>
+                <div class="w-3 h-2.5 bg-stone-700 rounded-b-sm border-t border-stone-500"></div>
+              </div>
+              <!-- أصيص نبات يسار -->
+              <div class="hidden sm:flex flex-col items-center absolute bottom-1 -left-2.5 z-20">
+                <div class="w-3.5 h-4 rounded-full bg-gradient-to-t from-emerald-800 to-emerald-500 border border-emerald-900/40"></div>
+                <div class="w-3 h-2.5 bg-stone-700 rounded-b-sm border-t border-stone-500"></div>
+              </div>
+
+              <!-- درجات المدخل -->
+              <div class="w-full h-1.5 bg-stone-300 border-t border-stone-400 rounded-t-[1px]"></div>
+              <div class="w-[108%] h-1.5 bg-stone-400 border-t border-stone-500"></div>
+            </div>
+
+            <!-- مدخل موقف يسار (فتحة معمارية مظللة بدون نص أو سيارات) -->
+            <div class="col-span-2 flex items-end gap-1.5 h-20 sm:h-24">
+              <div class="w-2.5 sm:w-3 h-full bg-[#EFE7D8] border-x border-[#B8AA93] rounded-t-xs shrink-0"></div>
+              <div class="flex-1 h-[92%] rounded-t-md border-t-2 border-x border-[#948875] overflow-hidden relative shadow-inner"
+                style="background: linear-gradient(180deg, #111827 0%, #1F2937 45%, #374151 82%, #4B5563 100%);">
+                <div class="absolute inset-x-0 top-0 h-3 bg-black/50"></div>
+                <div class="absolute bottom-0 inset-x-0 h-3 bg-gradient-to-t from-stone-400/40 to-transparent"></div>
+              </div>
+              <div class="w-2.5 sm:w-3 h-full bg-[#EFE7D8] border-x border-[#B8AA93] rounded-t-xs shrink-0"></div>
+            </div>
+          </div>
+
+          <!-- رصيف الدور الأرضي -->
+          <div class="h-3 bg-slate-500 rounded-b-lg -mx-1"></div>
         </div>
-        <div id="activeRequestsList" class="space-y-2"></div>
       </div>
 
-      <div class="bg-white rounded-2xl shadow p-5">
-        <h2 class="text-base font-black mb-4">مخطط العمارة (الملحق + 4 أدوار)</h2>
-        <div id="buildingFloors" class="space-y-3"></div>
+      <!-- قائمة سريعة بالطلبات النشطة -->
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-black text-slate-900">الطلبات النشطة حالياً</h3>
+          <span id="activeListCount" class="text-xs font-bold text-slate-500">0 طلبات</span>
+        </div>
+        <div id="activeRequestsList" class="space-y-2">
+          <!-- يتم الحقن ديناميكياً -->
+        </div>
       </div>
     </section>
+
+    <!-- ==================== وضع الساكن (معزول ومقفل برمز PIN) ==================== -->
+    <section id="residentView" class="hidden space-y-4">
+      <!-- بطاقة عنوان الساكن -->
+      <div class="flex items-center justify-between gap-3 bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-xl bg-[#047857] text-white flex items-center justify-center shrink-0 shadow-sm">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 10.5 12 3l9 7.5"></path>
+              <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"></path>
+              <circle cx="12" cy="13" r="2"></circle>
+              <path d="M8.5 19a3.5 3.5 0 0 1 7 0"></path>
+            </svg>
+          </div>
+          <div>
+            <h2 class="text-sm font-black text-slate-900">بوابة الساكن</h2>
+            <p class="text-xs text-slate-500 font-medium mt-0.5">حساب معزول — لا يمكن التحكم في شقق الجيران.</p>
+          </div>
+        </div>
+        <span id="lockStatusPill" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-emerald-50 text-[#047857] border border-emerald-200 shrink-0">
+          غير مقفل
+        </span>
+      </div>
+
+      <!-- شاشة تسجيل الدخول برمز PIN (تظهر إذا لم يُفعل دخول الساكن بعد) -->
+      <div id="residentLoginCard" class="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div>
+            <h3 class="text-base font-black text-slate-900">الدخول إلى شقتك</h3>
+            <p class="text-xs text-slate-500 font-medium mt-0.5">أدخل رقم شقتك ورمز PIN الخاص بها (الافتراضي للتجربة: 1101 إلى 1110).</p>
+          </div>
+          <span class="text-2xl">🔐</span>
+        </div>
+
+        <form onsubmit="handleResidentLogin(event)" class="space-y-3.5">
+          <div>
+            <label for="loginAptSelect" class="block text-xs font-extrabold text-slate-700 mb-1.5">رقم الشقة:</label>
+            <select id="loginAptSelect"
+              class="w-full py-3 px-3.5 rounded-xl border-2 border-slate-200 bg-slate-50 text-slate-900 font-extrabold text-sm focus:outline-none focus:border-[#047857]">
+              <!-- يتم الحقن ديناميكياً -->
+            </select>
+          </div>
+
+          <div>
+            <label for="loginPinInput" class="block text-xs font-extrabold text-slate-700 mb-1.5">رمز PIN الخاص بالشقة:</label>
+            <input id="loginPinInput" type="password" inputmode="numeric" maxlength="6" required placeholder="مثال: 1101"
+              class="w-full py-3 px-3.5 rounded-xl border-2 border-slate-200 bg-slate-50 text-slate-900 font-extrabold text-base tracking-widest focus:outline-none focus:border-[#047857]" />
+          </div>
+
+          <label class="flex items-center gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer select-none">
+            <input id="lockDeviceCheckbox" type="checkbox" checked class="w-4 h-4 accent-[#047857] rounded" />
+            <span class="text-xs font-bold text-slate-700">قفل هذا الجوال على شقتي (منع التبديل العشوائي)</span>
+          </label>
+
+          <p id="loginErrorMsg" class="hidden text-xs font-extrabold text-[#DC2626] bg-red-50 border border-red-200 rounded-xl px-3 py-2"></p>
+
+          <button type="submit"
+            class="w-full py-3.5 px-5 rounded-2xl bg-[#047857] hover:bg-emerald-800 text-white font-black text-base shadow-md transition active:scale-[0.98] cursor-pointer">
+            دخول إلى شقتي
+          </button>
+        </form>
+      </div>
+
+      <!-- بطاقة شقة الساكن فقط (بعد التحقق من PIN) -->
+      <div id="residentPortalCard" class="hidden bg-white rounded-3xl p-5 border border-slate-200 shadow-sm space-y-5">
+        <div class="flex items-center justify-between gap-2 bg-slate-50 rounded-2xl p-3.5 border border-slate-200">
+          <div>
+            <p class="text-[11px] font-bold text-slate-500">الشقة المفعّلة على هذا الجهاز</p>
+            <h3 id="residentActiveAptTitle" class="text-lg font-black text-slate-900">شقة 1 — الدور 1</h3>
+          </div>
+          <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-slate-800 text-white">
+            معزولة 🔒
+          </span>
+        </div>
+
+        <!-- حالة الشقة الحالية -->
+        <div id="residentStatusBox" class="rounded-2xl p-4 border transition-all">
+          <span id="residentStatusBadge" class="inline-flex items-center gap-1.5 text-xs font-extrabold px-3 py-1 rounded-full mb-1.5"></span>
+          <p id="residentStatusText" class="text-sm font-bold text-slate-800 leading-relaxed"></p>
+          <p id="residentStatusTime" class="text-xs font-semibold text-slate-500 mt-1 hidden"></p>
+        </div>
+
+        <!-- الزر الرئيسي الكبير للساكن -->
+        <button id="residentActionBtn" type="button" onclick="toggleResidentRequest()"
+          class="w-full py-6 px-6 rounded-3xl text-white font-black text-xl sm:text-2xl shadow-lg transition-all active:scale-[0.98] flex flex-col items-center justify-center gap-2 cursor-pointer">
+          <span id="residentBtnIcon" class="text-3xl leading-none">🗑️</span>
+          <span id="residentBtnText">طلّعت القمامة</span>
+        </button>
+
+        <!-- أزرار التحكم بالجلسة والقفل -->
+        <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <button id="toggleLockBtn" type="button" onclick="toggleDeviceLock()"
+            class="py-2.5 px-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs font-extrabold transition cursor-pointer">
+            قفل الجهاز على شقتي
+          </button>
+          <button id="switchAptBtn" type="button" onclick="openSwitchApartmentModal()"
+            class="py-2.5 px-3 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-[#047857] text-xs font-extrabold transition cursor-pointer">
+            تبديل الشقة (بـ PIN)
+          </button>
+        </div>
+      </div>
+
+      <!-- زر إدارة رموز الشقق للمشرف (يظهر للمدير فقط) -->
+      <div id="adminFooterBtnWrapper" class="flex justify-center">
+        <button type="button" onclick="openAdminModal()"
+          class="text-xs font-extrabold text-slate-600 hover:text-slate-900 bg-white border border-slate-200 px-4 py-2.5 rounded-xl shadow-sm transition cursor-pointer flex items-center gap-1.5">
+          <span>⚙️</span>
+          <span>إدارة رموز الشقق (للمشرف)</span>
+        </button>
+      </div>
+    </section>
+
   </main>
 
-  <script>
-    const FLOORS = [
-      { label: 'الملحق', leftApt: 9, rightApt: 10 },
-      { label: 'الدور 4', leftApt: 7, rightApt: 8 },
-      { label: 'الدور 3', leftApt: 5, rightApt: 6 },
-      { label: 'الدور 2', leftApt: 3, rightApt: 4 },
-      { label: 'الدور 1', leftApt: 1, rightApt: 2 }
-    ];
+  <!-- نافذة تبديل الشقة برمز PIN -->
+  <div id="switchAptModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-5 border border-slate-200 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-black text-slate-900">تبديل الشقة</h3>
+        <button type="button" onclick="closeSwitchApartmentModal()" class="text-slate-400 hover:text-slate-700 text-lg font-black cursor-pointer">✕</button>
+      </div>
+      <form onsubmit="handleSwitchApartment(event)" class="space-y-3">
+        <div>
+          <label for="switchAptSelect" class="block text-xs font-extrabold text-slate-700 mb-1">الشقة المطلوبة:</label>
+          <select id="switchAptSelect" class="w-full py-2.5 px-3 rounded-xl border-2 border-slate-200 bg-slate-50 font-extrabold text-sm"></select>
+        </div>
+        <div>
+          <label for="switchPinInput" class="block text-xs font-extrabold text-slate-700 mb-1">رمز PIN الخاص بالشقة:</label>
+          <input id="switchPinInput" type="password" inputmode="numeric" maxlength="6" required placeholder="أدخل الرمز"
+            class="w-full py-2.5 px-3 rounded-xl border-2 border-slate-200 bg-slate-50 font-extrabold text-sm tracking-widest" />
+        </div>
+        <p id="switchErrorMsg" class="hidden text-xs font-extrabold text-[#DC2626] bg-red-50 border border-red-200 rounded-xl px-3 py-2"></p>
+        <div class="flex gap-2 pt-1">
+          <button type="button" onclick="closeSwitchApartmentModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-extrabold text-sm cursor-pointer">إلغاء</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-[#047857] text-white font-extrabold text-sm cursor-pointer">تأكيد</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
-    const APT_FLOOR_MAP = {
-      1: 'الدور 1', 2: 'الدور 1',
-      3: 'الدور 2', 4: 'الدور 2',
-      5: 'الدور 3', 6: 'الدور 3',
-      7: 'الدور 4', 8: 'الدور 4',
-      9: 'الملحق', 10: 'الملحق'
+  <!-- نافذة إدارة رموز الشقق للمشرف -->
+  <div id="adminModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-3xl p-5 border border-slate-200 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h3 class="text-base font-black text-slate-900">إدارة رموز الشقق (المشرف)</h3>
+          <p class="text-xs text-slate-500 font-medium">رمز المشرف الافتراضي: 9999</p>
+        </div>
+        <button type="button" onclick="closeAdminModal()" class="text-slate-400 hover:text-slate-700 text-lg font-black cursor-pointer">✕</button>
+      </div>
+
+      <!-- خطوة التحقق من رمز المشرف -->
+      <div id="adminAuthBox" class="space-y-3">
+        <label for="adminPinInput" class="block text-xs font-extrabold text-slate-700">أدخل رمز المشرف:</label>
+        <input id="adminPinInput" type="password" inputmode="numeric" maxlength="6" placeholder="9999"
+          class="w-full py-2.5 px-3 rounded-xl border-2 border-slate-200 bg-slate-50 font-extrabold text-sm tracking-widest" />
+        <p id="adminAuthError" class="hidden text-xs font-extrabold text-[#DC2626] bg-red-50 border border-red-200 rounded-xl px-3 py-2"></p>
+        <button type="button" onclick="verifyAdminPin()"
+          class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-sm cursor-pointer">
+          فتح لوحة الرموز
+        </button>
+      </div>
+
+      <!-- قائمة تعديل رموز الشقق بعد التحقق -->
+      <div id="adminPinsPanel" class="hidden space-y-3">
+        <div id="adminPinsList" class="grid grid-cols-2 gap-2.5">
+          <!-- يتم الحقن ديناميكياً -->
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button type="button" onclick="resetDefaultPins()" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-xs cursor-pointer">
+            استعادة الافتراضي
+          </button>
+          <button type="button" onclick="saveAdminPins()" class="flex-1 py-2.5 rounded-xl bg-[#0284C7] hover:bg-sky-700 text-white font-extrabold text-sm cursor-pointer">
+            حفظ الرموز
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- إشعار منبثق (Toast) -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 hidden">
+    <div id="toastInner" class="px-5 py-3 rounded-2xl shadow-xl text-sm font-extrabold text-white flex items-center gap-2 whitespace-nowrap">
+      <span id="toastIcon">✅</span>
+      <span id="toastMessage">تم التحديث</span>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'building_cleanliness_app_v2';
+    const ADMIN_PIN = '9999';
+
+    // قراءة الدور من الرابط: ?role=admin أو ?role=guard أو ?role=resident
+    const urlParams = new URLSearchParams(window.location.search);
+    const ROLE_PARAM = (urlParams.get('role') || 'admin').toLowerCase();
+    const ACTIVE_ROLE = ['admin', 'guard', 'resident'].includes(ROLE_PARAM) ? ROLE_PARAM : 'admin';
+
+    const BASE_URL = `${window.location.origin}${window.location.pathname}`;
+    const ROLE_LINKS = {
+      admin: `${BASE_URL}?role=admin`,
+      guard: `${BASE_URL}?role=guard`,
+      resident: `${BASE_URL}?role=resident`
     };
 
-    const STORAGE_KEY = 'building_clean_state_v1';
-
-    function getInitialRole() {
-      const params = new URLSearchParams(window.location.search);
-      const role = params.get('role');
-      if (role === 'admin' || role === 'guard' || role === 'resident') return role;
-      return 'resident';
+    // نسخ الرابط حسب الدور
+    function copyRoleLink(role) {
+      const link = ROLE_LINKS[role] || ROLE_LINKS.admin;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(link).then(() => {
+          const label = role === 'admin' ? 'المدير' : role === 'guard' ? 'الحارس' : 'المالك';
+          showToast(`تم نسخ رابط ${label}`, 'success');
+        }).catch(() => {
+          window.prompt('انسخ الرابط:', link);
+        });
+      } else {
+        window.prompt('انسخ الرابط:', link);
+      }
     }
 
-    const INITIAL_ROLE = getInitialRole();
-    const IS_ADMIN_LINK = INITIAL_ROLE === 'admin';
+    // توزيع الأدوار بالترتيب من الأعلى (الملحق) إلى الأسفل (الدور 1)
+    // اليمين (فردي): 9، 7، 5، 3، 1 — اليسار (زوجي): 10، 8، 6، 4، 2
+    const FLOORS = [
+      { id: 'roof', label: 'الملحق', rightApt: 9, leftApt: 10 },
+      { id: 'f4', label: 'الدور 4', rightApt: 7, leftApt: 8 },
+      { id: 'f3', label: 'الدور 3', rightApt: 5, leftApt: 6 },
+      { id: 'f2', label: 'الدور 2', rightApt: 3, leftApt: 4 },
+      { id: 'f1', label: 'الدور 1', rightApt: 1, leftApt: 2 }
+    ];
 
-    function defaultState() {
+    // خريطة لمعرفة اسم الدور لكل شقة
+    const APT_FLOOR_MAP = {};
+    FLOORS.forEach(f => {
+      APT_FLOOR_MAP[f.rightApt] = f.label;
+      APT_FLOOR_MAP[f.leftApt] = f.label;
+    });
+
+    function getDefaultPins() {
+      const pins = {};
+      for (let i = 1; i <= 10; i++) {
+        pins[i] = String(1100 + i); // 1101 إلى 1110
+      }
+      return pins;
+    }
+
+    function formatClock(timestamp) {
+      if (!timestamp) return '';
+      try {
+        return new Date(timestamp).toLocaleTimeString('ar-SA', {
+          hour: '2-digit',
+          minute: '2-digit'
+        });
+      } catch {
+        const d = new Date(timestamp);
+        return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
+      }
+    }
+
+    // الحالة الافتراضية (تفعيل شقة 3 وشقة 9 مبدئياً كمثال حي)
+    function createDefaultState() {
+      const now = Date.now();
       const apartments = {};
       for (let i = 1; i <= 10; i++) {
-        apartments[i] = { status: 'clean', note: '', requestedAt: null, collectedAt: null };
+        apartments[i] = { status: 'clean', requestedAt: null, collectedAt: null };
       }
-      return { role: INITIAL_ROLE, apartments };
+      apartments[3] = { status: 'pending', requestedAt: now - 10 * 60 * 1000, collectedAt: null };
+      apartments[9] = { status: 'pending', requestedAt: now - 4 * 60 * 1000, collectedAt: null };
+
+      return {
+        mode: ACTIVE_ROLE === 'resident' ? 'resident' : 'guard',
+        soundEnabled: true,
+        pins: getDefaultPins(),
+        residentSession: {
+          authenticatedApt: null,
+          lockedToApt: false
+        },
+        apartments
+      };
     }
 
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return defaultState();
+        if (!raw) return createDefaultState();
         const parsed = JSON.parse(raw);
+        if (!parsed || !parsed.apartments) return createDefaultState();
         return {
-          role: IS_ADMIN_LINK ? (parsed.role || 'admin') : INITIAL_ROLE,
-          apartments: { ...defaultState().apartments, ...(parsed.apartments || {}) }
+          ...createDefaultState(),
+          ...parsed,
+          mode: ACTIVE_ROLE === 'resident' ? 'resident' : (ACTIVE_ROLE === 'guard' ? 'guard' : (parsed.mode || 'guard')),
+          pins: { ...getDefaultPins(), ...(parsed.pins || {}) },
+          residentSession: {
+            authenticatedApt: null,
+            lockedToApt: false,
+            ...(parsed.residentSession || {})
+          }
         };
       } catch {
-        return defaultState();
+        return createDefaultState();
       }
     }
 
     let state = loadState();
+    let flashCollectedSet = new Set();
+    let toastTimer = null;
+    let audioCtx = null;
 
     function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch {
+        // تجاهل خطأ التخزين في حال عدم توفره
+      }
+    }
+
+    // تنبيه صوتي لطيف عند وصول طلب جديد للحارس
+    function playChime() {
+      if (!state.soundEnabled) return;
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        if (!audioCtx) audioCtx = new AudioContextClass();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+
+        const now = audioCtx.currentTime;
+        const notes = [587.33, 880]; // D5 ثم A5
+        notes.forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+          gain.gain.setValueAtTime(0.001, now + idx * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.12, now + idx * 0.14 + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.14 + 0.35);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + idx * 0.14);
+          osc.stop(now + idx * 0.14 + 0.38);
+        });
+      } catch {
+        // تجاهل إذا منع المتصفح الصوت
+      }
+    }
+
+    function toggleSound() {
+      state.soundEnabled = !state.soundEnabled;
+      saveState();
+      renderSoundIcon();
+      showToast(state.soundEnabled ? 'تم تفعيل التنبيه الصوتي' : 'تم كتم التنبيه الصوتي', 'success');
+    }
+
+    function renderSoundIcon() {
+      const icon = document.getElementById('soundIcon');
+      if (icon) icon.textContent = state.soundEnabled ? '🔔' : '🔕';
     }
 
     function showToast(message, type = 'success') {
       const toast = document.getElementById('toast');
+      const inner = document.getElementById('toastInner');
       const icon = document.getElementById('toastIcon');
       const msg = document.getElementById('toastMessage');
-      icon.textContent = type === 'alert' ? '!' : '✓';
+
       msg.textContent = message;
-      toast.className = `fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl shadow-xl text-sm font-bold text-white flex items-center gap-2 whitespace-nowrap transition-all duration-300 ${
-        type === 'alert' ? 'bg-red-600' : 'bg-emerald-700'
-      }`;
+      if (type === 'alert') {
+        inner.className = 'px-5 py-3 rounded-2xl shadow-xl text-sm font-extrabold text-white flex items-center gap-2 whitespace-nowrap bg-[#DC2626]';
+        icon.textContent = '🚨';
+      } else {
+        inner.className = 'px-5 py-3 rounded-2xl shadow-xl text-sm font-extrabold text-white flex items-center gap-2 whitespace-nowrap bg-[#047857]';
+        icon.textContent = '✅';
+      }
+
       toast.classList.remove('hidden');
+      toast.classList.remove('toast-visible');
       void toast.offsetWidth;
       toast.classList.add('toast-visible');
-      clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(() => {
-        toast.classList.remove('toast-visible');
-        setTimeout(() => toast.classList.add('hidden'), 250);
-      }, 2500);
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2800);
     }
 
     function switchMode(newMode) {
-      if (!IS_ADMIN_LINK) return;
-      state.role = newMode;
+      if (ACTIVE_ROLE !== 'admin') return;
+      state.mode = newMode;
       saveState();
       renderAll();
     }
 
-    function resetAllData() {
-      if (!IS_ADMIN_LINK) return;
-      state = defaultState();
-      state.role = 'admin';
-      saveState();
-      renderAll();
-      showToast('تم تصفير جميع الحالات');
-    }
-
-    function handleResidentSubmit(e) {
-      e.preventDefault();
-      const aptNum = Number(document.getElementById('resAptSelect').value);
-      const note = document.getElementById('resNoteInput').value.trim();
-      state.apartments[aptNum] = {
-        status: 'pending',
-        note,
-        requestedAt: Date.now(),
-        collectedAt: null
-      };
-      saveState();
-      document.getElementById('resNoteInput').value = '';
-      showToast(`تم إرسال طلب شقة ${aptNum}`);
-      renderAll();
-    }
-
+    // استلام الحارس للقمامة عند الضغط على شقة حمراء
     function guardCollectApartment(aptNum) {
       const apt = state.apartments[aptNum];
       if (!apt || apt.status !== 'pending') return;
+
       apt.status = 'clean';
-      apt.note = '';
       apt.collectedAt = Date.now();
       apt.requestedAt = null;
+      flashCollectedSet.add(aptNum);
       saveState();
-      showToast(`تم استلام شقة ${aptNum}`, 'success');
+
+      showToast(`تم استلام قمامة شقة ${aptNum} (${APT_FLOOR_MAP[aptNum]})`, 'success');
       renderAll();
+
+      setTimeout(() => {
+        flashCollectedSet.delete(aptNum);
+        renderBuilding();
+      }, 1800);
     }
 
+    // بناء عنصر الشقة (يمين أو يسار)
     function createApartmentButton(aptNum) {
       const apt = state.apartments[aptNum];
       const isPending = apt && apt.status === 'pending';
+      const isFlashing = flashCollectedSet.has(aptNum);
+
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = `relative w-full min-h-[72px] rounded-xl flex flex-col items-center justify-center px-3 py-2 transition-all ${
-        isPending
-          ? 'bg-red-600 hover:bg-red-700 text-white shadow cursor-pointer'
-          : 'bg-emerald-50 text-emerald-900 border border-emerald-200 cursor-default'
-      }`;
+      btn.className = 'relative w-full min-h-[70px] sm:min-h-[76px] rounded-xl flex flex-col items-center justify-center px-1.5 py-2 transition-all active:scale-95';
+
       if (isPending) {
+        btn.classList.add('apt-alert', 'cursor-pointer');
+        btn.setAttribute('aria-label', `استلام قمامة شقة ${aptNum}`);
         btn.onclick = () => guardCollectApartment(aptNum);
+        btn.innerHTML = `
+          <span class="absolute -top-2 -left-1.5 bg-white text-[#DC2626] w-6 h-6 rounded-full text-xs flex items-center justify-center shadow border border-red-200">🗑️</span>
+          <span class="text-sm sm:text-base font-black leading-none">شقة ${aptNum}</span>
+          <span class="text-[10px] font-extrabold bg-black/25 px-2 py-0.5 rounded-full mt-1">اضغط للاستلام</span>
+          <span class="text-[9px] font-bold opacity-90 mt-0.5">${formatClock(apt.requestedAt)}</span>
+        `;
+      } else if (isFlashing) {
+        btn.classList.add('apt-collected-flash');
+        btn.innerHTML = `
+          <span class="text-base leading-none">✅</span>
+          <span class="text-xs sm:text-sm font-black mt-0.5">شقة ${aptNum}</span>
+          <span class="text-[10px] font-bold opacity-95">تم الاستلام</span>
+        `;
+      } else {
+        btn.classList.add('apt-clean', 'cursor-default');
+        btn.innerHTML = `
+          <span class="text-sm leading-none mb-0.5">✓</span>
+          <span class="text-xs sm:text-sm font-extrabold">شقة ${aptNum}</span>
+          <span class="text-[10px] font-bold opacity-85">نظيفة</span>
+        `;
       }
-      const statusText = isPending ? 'بانتظار الاستلام' : 'نظيف';
-      const noteHtml = isPending && apt.note ? `<span class="text-[10px] opacity-90 truncate max-w-full">${apt.note}</span>` : '';
-      btn.innerHTML = `<span class="text-sm font-black">شقة ${aptNum}</span><span class="text-[11px] font-bold mt-0.5">${statusText}</span>${noteHtml}`;
+
       return btn;
     }
 
+    // رسم العمارة بالكامل (الفردي يمين، الزوجي يسار، واسم الدور في العمود الحجري الأوسط)
     function renderBuilding() {
       const container = document.getElementById('buildingFloors');
       container.innerHTML = '';
-      FLOORS.forEach((floor) => {
+
+      FLOORS.forEach(floor => {
         const row = document.createElement('div');
         row.className = 'grid grid-cols-3 items-center gap-2 sm:gap-3 w-full';
+
         const rightCell = document.createElement('div');
         rightCell.appendChild(createApartmentButton(floor.rightApt));
+
         const centerCell = document.createElement('div');
-        centerCell.className = 'text-center py-2';
-        centerCell.innerHTML = `<span class="text-xs font-black text-slate-800 bg-slate-100 border border-slate-300 px-3 py-1 rounded-full">${floor.label}</span>`;
+        centerCell.className = 'flex flex-col items-center justify-center text-center px-1 py-2';
+        centerCell.innerHTML = `
+          <span class="text-xs sm:text-sm font-black text-slate-800 bg-white/90 border border-slate-300 shadow-sm px-2.5 sm:px-3.5 py-1 rounded-full whitespace-nowrap">
+            ${floor.label}
+          </span>
+        `;
+
         const leftCell = document.createElement('div');
         leftCell.appendChild(createApartmentButton(floor.leftApt));
-        row.append(rightCell, centerCell, leftCell);
+
+        row.appendChild(rightCell);
+        row.appendChild(centerCell);
+        row.appendChild(leftCell);
         container.appendChild(row);
       });
     }
 
+    // رسم قائمة الطلبات النشطة أسفل العمارة
     function renderActiveList() {
       const list = document.getElementById('activeRequestsList');
-      const pending = [];
+      const countEl = document.getElementById('activeListCount');
+      const pendingBadge = document.getElementById('pendingBadge');
+
+      const pendingApts = [];
       for (let i = 1; i <= 10; i++) {
         if (state.apartments[i].status === 'pending') {
-          pending.push({ num: i, ...state.apartments[i] });
+          pendingApts.push({ num: i, ...state.apartments[i] });
         }
       }
-      document.getElementById('activeListCount').textContent = `${pending.length} طلبات`;
-      const badge = document.getElementById('pendingBadge');
-      badge.className = `w-2.5 h-2.5 rounded-full inline-block ${pending.length ? 'bg-red-600 animate-pulse' : 'bg-emerald-500'}`;
 
-      list.innerHTML = '';
-      if (!pending.length) {
-        list.innerHTML = '<div class="text-center py-4 text-slate-500 text-xs font-bold bg-slate-50 rounded-xl">لا توجد طلبات حالياً</div>';
+      countEl.textContent = `${pendingApts.length} طلبات`;
+
+      if (pendingApts.length === 0) {
+        pendingBadge.className = 'px-3 py-1.5 rounded-full text-xs font-extrabold flex items-center gap-1.5 bg-emerald-50 text-[#047857] border border-emerald-200';
+        pendingBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-[#10B981]"></span><span>العمارة نظيفة</span>`;
+        list.innerHTML = `
+          <div class="text-center py-5 text-slate-500 text-sm font-bold bg-slate-50 rounded-xl border border-dashed border-slate-200">
+            ✨ لا توجد طلبات حالياً — جميع الشقق نظيفة
+          </div>
+        `;
         return;
       }
 
-      pending.forEach((item) => {
-        const row = document.createElement('div');
-        row.className = 'flex items-center justify-between gap-3 p-3 rounded-xl bg-red-50 border border-red-200';
-        const noteText = item.note ? ` — ${item.note}` : '';
-        row.innerHTML = `
-          <div>
-            <p class="text-sm font-black text-slate-900">شقة ${item.num} - ${APT_FLOOR_MAP[item.num]}</p>
-            <p class="text-xs text-red-700 font-semibold">بانتظار الاستلام${noteText}</p>
+      pendingBadge.className = 'px-3 py-1.5 rounded-full text-xs font-extrabold flex items-center gap-1.5 bg-red-50 text-[#DC2626] border border-red-200';
+      pendingBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-[#DC2626] animate-pulse"></span><span>${pendingApts.length} طلبات نشطة</span>`;
+
+      list.innerHTML = '';
+      pendingApts.sort((a, b) => (a.requestedAt || 0) - (b.requestedAt || 0)).forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'flex items-center justify-between gap-3 p-3 rounded-xl bg-red-50/70 border border-red-200';
+        card.innerHTML = `
+          <div class="flex items-center gap-2.5">
+            <span class="w-9 h-9 rounded-lg bg-[#DC2626] text-white font-black text-sm flex items-center justify-center shrink-0">${item.num}</span>
+            <div>
+              <p class="text-sm font-black text-slate-900">شقة ${item.num} — ${APT_FLOOR_MAP[item.num]}</p>
+              <p class="text-xs font-semibold text-red-700">وقت الطلب: ${formatClock(item.requestedAt)}</p>
+            </div>
           </div>
+          <button type="button" onclick="guardCollectApartment(${item.num})"
+            class="px-3.5 py-2 rounded-xl bg-[#047857] hover:bg-emerald-800 text-white text-xs font-extrabold shadow-sm cursor-pointer transition active:scale-95 shrink-0">
+            تم الاستلام ✓
+          </button>
         `;
-        const actionBtn = document.createElement('button');
-        actionBtn.type = 'button';
-        actionBtn.textContent = 'تم الاستلام';
-        actionBtn.onclick = () => guardCollectApartment(item.num);
-        actionBtn.className = 'px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-black shrink-0';
-        row.appendChild(actionBtn);
-        list.appendChild(row);
+        list.appendChild(card);
       });
     }
 
-    function populateResidentSelect() {
-      const sel = document.getElementById('resAptSelect');
-      if (sel.options.length) return;
-      for (let i = 1; i <= 10; i++) {
-        const opt = document.createElement('option');
-        opt.value = i;
-        opt.textContent = `شقة ${i} (${APT_FLOOR_MAP[i]})`;
-        sel.appendChild(opt);
-      }
-      sel.addEventListener('change', renderResidentStatus);
+    // تعبئة قوائم الشقق في تسجيل الدخول والتبديل
+    function populateApartmentSelects() {
+      const ids = ['loginAptSelect', 'switchAptSelect'];
+      ids.forEach(id => {
+        const select = document.getElementById(id);
+        if (!select) return;
+        const current = select.value;
+        select.innerHTML = '';
+        for (let i = 1; i <= 10; i++) {
+          const opt = document.createElement('option');
+          opt.value = i;
+          opt.textContent = `شقة ${i} — (${APT_FLOOR_MAP[i]})`;
+          select.appendChild(opt);
+        }
+        if (current) select.value = current;
+      });
     }
 
-    function renderResidentStatus() {
-      const aptNum = Number(document.getElementById('resAptSelect').value || 1);
-      const apt = state.apartments[aptNum];
-      const box = document.getElementById('residentStatusCard');
-      if (apt.status === 'pending') {
-        box.className = 'p-4 rounded-xl bg-amber-50 border border-amber-300 text-sm font-bold text-amber-950';
-        box.textContent = `حالة شقة ${aptNum}: تم إرسال الطلب وبانتظار استلام الحارس.`;
-      } else {
-        box.className = 'p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-sm font-bold text-emerald-900';
-        box.textContent = `حالة شقة ${aptNum}: لا يوجد طلب معلق حالياً.`;
+    // تسجيل دخول الساكن مع عزل كامل لشقته فقط
+    function handleResidentLogin(e) {
+      e.preventDefault();
+      const aptNum = Number(document.getElementById('loginAptSelect').value);
+      const pin = document.getElementById('loginPinInput').value.trim();
+      const lockDevice = document.getElementById('lockDeviceCheckbox').checked;
+      const errEl = document.getElementById('loginErrorMsg');
+
+      if (state.pins[aptNum] !== pin) {
+        errEl.textContent = 'رمز PIN غير صحيح لهذه الشقة. تحقق من الرمز وحاول مرة أخرى.';
+        errEl.classList.remove('hidden');
+        return;
       }
+
+      errEl.classList.add('hidden');
+      state.residentSession.authenticatedApt = aptNum;
+      state.residentSession.lockedToApt = lockDevice;
+      document.getElementById('loginPinInput').value = '';
+      saveState();
+
+      showToast(`تم الدخول إلى شقة ${aptNum} بنجاح`, 'success');
+      renderResidentView();
+    }
+
+    // قفل أو فك قفل الجهاز على شقة الساكن
+    function toggleDeviceLock() {
+      const aptNum = state.residentSession.authenticatedApt;
+      if (!aptNum) return;
+
+      if (state.residentSession.lockedToApt) {
+        state.residentSession.lockedToApt = false;
+        saveState();
+        showToast('تم فك قفل الجهاز عن الشقة', 'success');
+      } else {
+        state.residentSession.lockedToApt = true;
+        saveState();
+        showToast(`تم قفل هذا الجوال على شقة ${aptNum}`, 'success');
+      }
+      renderResidentView();
+    }
+
+    function openSwitchApartmentModal() {
+      const aptNum = state.residentSession.authenticatedApt;
+      if (state.residentSession.lockedToApt && aptNum) {
+        showToast(`الجهاز مقفل على شقة ${aptNum}. فك القفل أولاً للتبديل.`, 'alert');
+        return;
+      }
+      populateApartmentSelects();
+      document.getElementById('switchPinInput').value = '';
+      document.getElementById('switchErrorMsg').classList.add('hidden');
+      document.getElementById('switchAptModal').classList.remove('hidden');
+    }
+
+    function closeSwitchApartmentModal() {
+      document.getElementById('switchAptModal').classList.add('hidden');
+    }
+
+    function handleSwitchApartment(e) {
+      e.preventDefault();
+      const targetApt = Number(document.getElementById('switchAptSelect').value);
+      const pin = document.getElementById('switchPinInput').value.trim();
+      const errEl = document.getElementById('switchErrorMsg');
+
+      if (state.pins[targetApt] !== pin) {
+        errEl.textContent = 'رمز PIN غير صحيح للشقة المختارة.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      state.residentSession.authenticatedApt = targetApt;
+      saveState();
+      closeSwitchApartmentModal();
+      showToast(`تم التبديل إلى شقة ${targetApt}`, 'success');
+      renderResidentView();
+    }
+
+    // نافذة إدارة رموز الشقق للمشرف
+    function openAdminModal() {
+      document.getElementById('adminPinInput').value = '';
+      document.getElementById('adminAuthError').classList.add('hidden');
+      document.getElementById('adminAuthBox').classList.remove('hidden');
+      document.getElementById('adminPinsPanel').classList.add('hidden');
+      document.getElementById('adminModal').classList.remove('hidden');
+    }
+
+    function closeAdminModal() {
+      document.getElementById('adminModal').classList.add('hidden');
+    }
+
+    function verifyAdminPin() {
+      const inputPin = document.getElementById('adminPinInput').value.trim();
+      const errEl = document.getElementById('adminAuthError');
+      if (inputPin !== ADMIN_PIN) {
+        errEl.textContent = 'رمز المشرف غير صحيح.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      errEl.classList.add('hidden');
+      document.getElementById('adminAuthBox').classList.add('hidden');
+      document.getElementById('adminPinsPanel').classList.remove('hidden');
+
+      const list = document.getElementById('adminPinsList');
+      list.innerHTML = '';
+      for (let i = 1; i <= 10; i++) {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'bg-slate-50 border border-slate-200 rounded-xl p-2.5';
+        wrapper.innerHTML = `
+          <label class="block text-[11px] font-extrabold text-slate-700 mb-1">شقة ${i} (${APT_FLOOR_MAP[i]})</label>
+          <input type="text" inputmode="numeric" maxlength="6" data-pin-apt="${i}" value="${state.pins[i]}"
+            class="w-full py-1.5 px-2.5 rounded-lg border border-slate-300 bg-white text-slate-900 font-extrabold text-sm tracking-wider" />
+        `;
+        list.appendChild(wrapper);
+      }
+    }
+
+    function saveAdminPins() {
+      const inputs = document.querySelectorAll('[data-pin-apt]');
+      inputs.forEach(inp => {
+        const apt = Number(inp.getAttribute('data-pin-apt'));
+        const val = inp.value.trim();
+        if (val.length >= 4) {
+          state.pins[apt] = val;
+        }
+      });
+      saveState();
+      closeAdminModal();
+      showToast('تم حفظ رموز الشقق بنجاح', 'success');
+    }
+
+    function resetDefaultPins() {
+      state.pins = getDefaultPins();
+      saveState();
+      verifyAdminPin();
+      showToast('تمت استعادة الرموز الافتراضية (1101 - 1110)', 'success');
+    }
+
+    // تبديل طلب الساكن لشقته الموثقة فقط
+    function toggleResidentRequest() {
+      const num = state.residentSession.authenticatedApt;
+      if (!num) return;
+
+      const apt = state.apartments[num];
+      if (apt.status === 'pending') {
+        apt.status = 'clean';
+        apt.requestedAt = null;
+        saveState();
+        showToast(`تم إلغاء طلب شقة ${num}`, 'success');
+      } else {
+        apt.status = 'pending';
+        apt.requestedAt = Date.now();
+        saveState();
+        playChime();
+        showToast(`تم إرسال إشعار للحارس — شقة ${num}`, 'alert');
+      }
+
+      renderAll();
+    }
+
+    function renderResidentView() {
+      const aptNum = state.residentSession.authenticatedApt;
+      const isLocked = Boolean(state.residentSession.lockedToApt);
+      const loginCard = document.getElementById('residentLoginCard');
+      const portalCard = document.getElementById('residentPortalCard');
+      const lockPill = document.getElementById('lockStatusPill');
+
+      if (!aptNum) {
+        loginCard.classList.remove('hidden');
+        portalCard.classList.add('hidden');
+        lockPill.textContent = 'يتطلب PIN';
+        lockPill.className = 'px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-slate-100 text-slate-600 border border-slate-200 shrink-0';
+        return;
+      }
+
+      loginCard.classList.add('hidden');
+      portalCard.classList.remove('hidden');
+
+      lockPill.textContent = isLocked ? `مقفل على شقة ${aptNum}` : 'غير مقفل';
+      lockPill.className = isLocked
+        ? 'px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-slate-800 text-white shrink-0'
+        : 'px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-emerald-50 text-[#047857] border border-emerald-200 shrink-0';
+
+      document.getElementById('residentActiveAptTitle').textContent = `شقة ${aptNum} — ${APT_FLOOR_MAP[aptNum]}`;
+
+      const toggleLockBtn = document.getElementById('toggleLockBtn');
+      toggleLockBtn.textContent = isLocked ? 'فك قفل الجهاز' : 'قفل الجهاز على شقتي';
+
+      const switchAptBtn = document.getElementById('switchAptBtn');
+      switchAptBtn.disabled = isLocked;
+      switchAptBtn.classList.toggle('opacity-50', isLocked);
+      switchAptBtn.classList.toggle('cursor-not-allowed', isLocked);
+
+      const apt = state.apartments[aptNum];
+      const statusBox = document.getElementById('residentStatusBox');
+      const statusBadge = document.getElementById('residentStatusBadge');
+      const statusText = document.getElementById('residentStatusText');
+      const statusTime = document.getElementById('residentStatusTime');
+      const actionBtn = document.getElementById('residentActionBtn');
+      const btnIcon = document.getElementById('residentBtnIcon');
+      const btnText = document.getElementById('residentBtnText');
+
+      if (apt.status === 'pending') {
+        statusBox.className = 'rounded-2xl p-4 border bg-red-50 border-red-200 transition-all';
+        statusBadge.className = 'inline-flex items-center gap-1.5 text-xs font-extrabold px-3 py-1 rounded-full bg-[#DC2626] text-white mb-1.5';
+        statusBadge.textContent = '🚨 طلب نشط عند الحارس';
+        statusText.textContent = `شقة ${aptNum} (${APT_FLOOR_MAP[aptNum]}) مضاءة الآن باللون الأحمر عند الحارس.`;
+        statusTime.textContent = `وقت الإرسال: ${formatClock(apt.requestedAt)}`;
+        statusTime.classList.remove('hidden');
+
+        actionBtn.className = 'w-full py-6 px-6 rounded-3xl text-white font-black text-xl sm:text-2xl shadow-lg transition-all active:scale-[0.98] flex flex-col items-center justify-center gap-2 cursor-pointer bg-[#DC2626] hover:bg-red-700';
+        btnIcon.textContent = '⏳';
+        btnText.textContent = 'إلغاء طلبي';
+      } else {
+        statusBox.className = 'rounded-2xl p-4 border bg-emerald-50/70 border-emerald-200 transition-all';
+        statusBadge.className = 'inline-flex items-center gap-1.5 text-xs font-extrabold px-3 py-1 rounded-full bg-[#047857] text-white mb-1.5';
+        statusBadge.textContent = '✓ جاهز';
+        statusText.textContent = apt.collectedAt
+          ? `تم استلام قمامة شقة ${aptNum} بنجاح. يمكنك الضغط بالأسفل عند إخراج كيس جديد.`
+          : `اضغط الزر بالأسفل لإشعار الحارس فور وضع القمامة خلف الباب.`;
+
+        if (apt.collectedAt) {
+          statusTime.textContent = `آخر استلام: ${formatClock(apt.collectedAt)}`;
+          statusTime.classList.remove('hidden');
+        } else {
+          statusTime.classList.add('hidden');
+        }
+
+        actionBtn.className = 'w-full py-6 px-6 rounded-3xl text-white font-black text-xl sm:text-2xl shadow-lg transition-all active:scale-[0.98] flex flex-col items-center justify-center gap-2 cursor-pointer bg-[#047857] hover:bg-emerald-800';
+        btnIcon.textContent = '🗑️';
+        btnText.textContent = 'طلّعت القمامة';
+      }
+    }
+
+    function applyRoleVisibility() {
+      const isAdmin = ACTIVE_ROLE === 'admin';
+      const tabs = document.getElementById('roleTabsWrapper');
+      const settingsBtn = document.getElementById('adminSettingsBtn');
+      const adminFooter = document.getElementById('adminFooterBtnWrapper');
+      const shareBar = document.getElementById('adminShareLinksBar');
+
+      if (tabs) tabs.classList.toggle('hidden', !isAdmin);
+      if (settingsBtn) settingsBtn.classList.toggle('hidden', !isAdmin);
+      if (adminFooter) adminFooter.classList.toggle('hidden', !isAdmin);
+      if (shareBar) shareBar.classList.toggle('hidden', !isAdmin);
+
+      if (ACTIVE_ROLE === 'guard') state.mode = 'guard';
+      if (ACTIVE_ROLE === 'resident') state.mode = 'resident';
     }
 
     function renderAll() {
-      const activeRole = IS_ADMIN_LINK ? state.role : INITIAL_ROLE;
-      const adminControls = document.getElementById('adminControls');
-      adminControls.classList.toggle('hidden', !IS_ADMIN_LINK);
-      adminControls.classList.toggle('flex', IS_ADMIN_LINK);
+      applyRoleVisibility();
 
-      const subtitle = document.getElementById('roleSubtitle');
-      if (activeRole === 'admin') subtitle.textContent = 'وضع المدير — صلاحيات كاملة';
-      else if (activeRole === 'guard') subtitle.textContent = 'وضع الحارس — استلام الطلبات فقط';
-      else subtitle.textContent = 'وضع الساكن — إرسال طلب الشقة فقط';
+      const isGuard = state.mode === 'guard';
+      document.getElementById('guardView').classList.toggle('hidden', !isGuard);
+      document.getElementById('residentView').classList.toggle('hidden', isGuard);
 
-      const isResident = activeRole === 'resident';
-      document.getElementById('residentView').classList.toggle('hidden', !isResident);
-      document.getElementById('guardView').classList.toggle('hidden', isResident);
+      const tabGuard = document.getElementById('tabGuard');
+      const tabResident = document.getElementById('tabResident');
 
-      if (isResident) {
-        populateResidentSelect();
-        renderResidentStatus();
+      if (isGuard) {
+        tabGuard.className = 'py-2.5 px-3 rounded-xl text-sm font-extrabold flex items-center justify-center gap-2 transition cursor-pointer bg-gradient-to-l from-[#0284C7] to-[#0EA5E9] text-white shadow-md';
+        tabResident.className = 'py-2.5 px-3 rounded-xl text-sm font-extrabold flex items-center justify-center gap-2 transition cursor-pointer text-slate-700 hover:bg-slate-200/80';
       } else {
-        renderActiveList();
-        renderBuilding();
+        tabResident.className = 'py-2.5 px-3 rounded-xl text-sm font-extrabold flex items-center justify-center gap-2 transition cursor-pointer bg-[#047857] text-white shadow-md';
+        tabGuard.className = 'py-2.5 px-3 rounded-xl text-sm font-extrabold flex items-center justify-center gap-2 transition cursor-pointer text-slate-700 hover:bg-slate-200/80';
       }
+
+      renderSoundIcon();
+      renderBuilding();
+      renderActiveList();
+      renderResidentView();
     }
 
-    renderAll();
+    // مزامنة تلقائية وتشغيل تنبيه صوتي إذا وصل طلب جديد من نافذة أخرى
+    window.addEventListener('storage', (e) => {
+      if (e.key === STORAGE_KEY) {
+        const prevState = state;
+        state = loadState();
+        for (let i = 1; i <= 10; i++) {
+          if (prevState.apartments[i]?.status !== 'pending' && state.apartments[i]?.status === 'pending') {
+            playChime();
+            showToast(`طلب جديد من شقة ${i} (${APT_FLOOR_MAP[i]})`, 'alert');
+          }
+        }
+        renderAll();
+      }
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      populateApartmentSelects();
+      renderAll();
+    });
   </script>
 </body>
 </html>
