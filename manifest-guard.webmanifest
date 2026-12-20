@@ -1,32 +1,32 @@
 {
-  "name": "نظافة عمارة رقم 11 - الحارس",
-  "short_name": "عمارة 11 الحارس",
-  "lang": "ar",
-  "dir": "rtl",
-  "start_url": "./?role=guard",
-  "scope": "./",
-  "display": "standalone",
-  "background_color": "#0d6e8c",
-  "theme_color": "#0284C7",
-  "icons": [
-    {
-      "src": "guard-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "guard-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "guard-maskable-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
-    }
-  ],
-  "id": "./?role=guard"
+ "name": "Clean Building 11",
+ "short_name": "Clean 11",
+ "lang": "ar",
+ "dir": "rtl",
+ "start_url": "./?role=guard",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#0d6e8c",
+ "theme_color": "#0284C7",
+ "icons": [
+  {
+   "src": "guard-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "guard-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "guard-maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "id": "./?role=guard"
 }
