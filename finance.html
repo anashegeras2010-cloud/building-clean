@@ -134,6 +134,12 @@
   </div>
  </section>
 
+ <section id="plannedCard" class="hidden card p-4">
+  <h3 class="font-black mb-2">المصروفات الشهرية المتوقعة</h3>
+  <div id="plannedList" class="space-y-1 text-sm font-bold"></div>
+  <button id="addPlannedBtn" class="hidden btn w-full bg-[#0f2a43] text-white mt-3" onclick="addPlannedExpenses()">تسجيل مصروفات هذا الشهر دفعة وحدة</button>
+ </section>
+
  <!-- المصروفات للجميع بعد الدخول -->
  <section id="expensesCard" class="hidden card p-4">
   <h3 class="font-black mb-2">مصروفات العمارة</h3>
@@ -148,6 +154,7 @@
 <script>
 const ADMIN_PIN='169612';
 const APT_PINS={"1": "5834", "2": "8923", "3": "8956", "4": "3825", "5": "7075", "6": "3182", "7": "1542", "8": "2877", "9": "6909", "10": "9962"};
+const PLANNED=[['راتب الحارس',1000],['فواتير الكهرباء',350],['صيانة المصعد',240],['النظافة',200],['الغاز',174],['الفائض السنوي',36]];
 const CLIENT_ID=Math.random().toString(36).slice(2);
 let loginMode='owner', session=null; // {role:'admin'} | {role:'owner',apt:n}
 let data={settings:{fee:0,startMonth:'',opening:0},names:{},payments:{},expenses:{}};
@@ -179,6 +186,10 @@ function render(){
  document.getElementById('loginCard').classList.toggle('hidden',logged);
  document.getElementById('logoutBtn').classList.toggle('hidden',!logged);
  document.getElementById('expensesCard').classList.toggle('hidden',!logged);
+ document.getElementById('plannedCard').classList.toggle('hidden',!logged);
+ document.getElementById('addPlannedBtn').classList.toggle('hidden',!(logged&&session.role==='admin'));
+ document.getElementById('plannedList').innerHTML=PLANNED.map(([n,a])=>`<div class="flex justify-between bg-slate-50 rounded-xl px-3 py-2"><span>${n}</span><span class="font-black">${fmt(a)}</span></div>`).join('')
+  +`<div class="flex justify-between rounded-xl px-3 py-2 border border-amber-200 bg-amber-50"><span>الإجمالي الشهري</span><span class="font-black">${fmt(PLANNED.reduce((s,x)=>s+x[1],0))}</span></div>`;
  document.getElementById('adminPanel').classList.toggle('hidden',!(logged&&session.role==='admin'));
  document.getElementById('ownerPanel').classList.toggle('hidden',!(logged&&session.role==='owner'));
  // المصروفات
@@ -252,6 +263,11 @@ function addExpense(e){e.preventDefault();
  const id='e'+Date.now();
  push('expenses/'+id,{category:document.getElementById('expCategory').value,amount:Number(document.getElementById('expAmount').value),date:document.getElementById('expDate').value,note:document.getElementById('expNote').value.trim()});
  e.target.reset(); initDates(); toast('تم تسجيل المصروف ✓');}
+function addPlannedExpenses(){
+ if(!confirm('تسجيل المصروفات الشهرية المتوقعة كلها بتاريخ اليوم؟'))return;
+ const t=new Date().toISOString().slice(0,10);
+ PLANNED.forEach(([n,a],i)=>push('expenses/e'+Date.now()+'_'+i,{category:n,amount:a,date:t,note:'مصروف شهري'}));
+ toast('تم تسجيل مصروفات الشهر ✓');}
 function delEntry(kind,id){ if(confirm('حذف هذا السجل؟')&&dbRef) dbRef.child(kind+'/'+id).remove(); }
 function saveSettings(e){e.preventDefault();
  push('settings',{fee:Number(document.getElementById('setFee').value||0),startMonth:document.getElementById('setStart').value,opening:Number(document.getElementById('setOpening').value||0)});
