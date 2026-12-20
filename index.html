@@ -348,7 +348,7 @@
 
       <!-- بطاقة شقة الساكن فقط (بعد التحقق من PIN) -->
       <div id="residentPortalCard" class="hidden bg-white rounded-3xl p-5 border border-slate-200 shadow-sm space-y-5">
-        <div class="flex items-center justify-between gap-2 bg-slate-50 rounded-2xl p-3.5 border border-slate-200">
+        <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200 text-center">
           <div>
             <p class="text-[11px] font-bold text-slate-500">الشقة المفعّلة على هذا الجهاز</p>
             <h3 id="residentActiveAptTitle" class="text-lg font-black text-slate-900">شقة 1 — الدور 1</h3>
@@ -1115,8 +1115,8 @@
         statusBadge.className = 'inline-flex items-center gap-1.5 text-xs font-extrabold px-3 py-1 rounded-full bg-[#047857] text-white mb-1.5';
         statusBadge.textContent = '✓ جاهز';
         statusText.textContent = apt.collectedAt
-          ? `تم استلام قمامة شقة ${aptNum} بنجاح. يمكنك الضغط بالأسفل عند إخراج كيس جديد.`
-          : `اضغط الزر بالأسفل لإشعار الحارس فور وضع القمامة خلف الباب.`;
+          ? `تم استلام قمامة شقة ${aptNum} بنجاح. يمكنك الضغط على الزر بالأعلى عند إخراج كيس جديد.`
+          : `اضغط الزر بالأعلى لإشعار الحارس فور وضع القمامة خلف الباب.`;
 
         if (apt.collectedAt) {
           statusTime.textContent = `آخر استلام: ${formatClock(apt.collectedAt)}`;
