@@ -239,9 +239,10 @@ function doLogin(e){
   session={role:'owner',apt};
  }
  err.classList.add('hidden'); document.getElementById('loginPin').value='';
+ try{localStorage.setItem('finance_session',JSON.stringify(session));}catch(e){}
  render(); toast('تم تسجيل الدخول بنجاح');
 }
-function logout(){session=null;render();}
+function logout(){session=null;try{localStorage.removeItem('finance_session');}catch(e){}render();}
 function push(path,val){ if(dbRef) dbRef.child(path).set(val).catch(()=>toast('تعذر الحفظ، تحقق من الاتصال')); }
 function addPayment(e){e.preventDefault();
  const id='p'+Date.now();
@@ -268,7 +269,9 @@ function initDates(){const t=new Date().toISOString().slice(0,10);
  const opts=Array.from({length:10},(_,k)=>`<option value="${k+1}">شقة ${k+1}</option>`).join('');
  document.getElementById('loginApt').innerHTML=opts;
  document.getElementById('payApt').innerHTML=opts;
- initDates(); render();
+ initDates();
+ try{const s=JSON.parse(localStorage.getItem('finance_session')||'null'); if(s&&(s.role==='admin'||s.role==='owner')) session=s;}catch(e){}
+ render();
  try{
   firebase.initializeApp(window.FIREBASE_CONFIG);
   dbRef=firebase.database().ref('buildingClean/finance');
