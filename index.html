@@ -640,10 +640,12 @@
         dbRef = firebase.database().ref('buildingClean/state');
         dbRef.on('value', snap => {
           const remote = snap.val();
-          if (!remote || remote.updatedBy === CLIENT_ID) return;
+          if (!remote || !remote.apartments) return;
           const before = JSON.stringify(state.apartments);
           applyingRemote = true;
-          if (remote.apartments) state.apartments = remote.apartments;
+          for (const [n, a] of Object.entries(remote.apartments)) {
+            if (a && a.updatedBy !== CLIENT_ID) state.apartments[n] = a;
+          }
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
           renderAll();
           applyingRemote = false;
@@ -661,22 +663,21 @@
         });
       } catch (e) { console.warn('تعذر بدء المزامنة', e); }
     }
-    function pushStateToCloud() {
-      if (!dbRef || applyingRemote) return;
-      dbRef.set({
-        apartments: state.apartments,
-        updatedAt: Date.now(),
-        updatedBy: CLIENT_ID
-      }).catch(e => console.warn('تعذر الحفظ السحابي', e));
+    function pushApartmentToCloud(aptNum) {
+      if (!dbRef || applyingRemote || !aptNum) return;
+      const apt = { ...state.apartments[aptNum], updatedBy: CLIENT_ID, updatedAt: Date.now() };
+      state.apartments[aptNum] = apt;
+      dbRef.child('apartments/' + aptNum).set(apt)
+        .catch(e => console.warn('تعذر الحفظ السحابي', e));
     }
 
-    function saveState() {
+    function saveState(changedApt) {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch {
         // تجاهل خطأ التخزين في حال عدم توفره
       }
-      pushStateToCloud();
+      if (changedApt) pushApartmentToCloud(changedApt);
     }
 
     // تنبيه صوتي لطيف عند وصول طلب جديد للحارس
@@ -762,7 +763,7 @@
       apt.collectedAt = Date.now();
       apt.requestedAt = null;
       flashCollectedSet.add(aptNum);
-      saveState();
+      saveState(aptNum);
 
       showToast(`تم استلام قمامة شقة ${aptNum} (${APT_FLOOR_MAP[aptNum]})`, 'success');
       renderAll();
@@ -1044,7 +1045,7 @@
       state.pins = getDefaultPins();
       saveState();
       verifyAdminPin();
-      showToast('تمت استعادة الرموز الافتراضية (1101 - 1110)', 'success');
+      showToast('تمت استعادة الرموز الافتراضية', 'success');
     }
 
     // تبديل طلب الساكن لشقته الموثقة فقط
@@ -1056,12 +1057,12 @@
       if (apt.status === 'pending') {
         apt.status = 'clean';
         apt.requestedAt = null;
-        saveState();
+        saveState(num);
         showToast(`تم إلغاء طلب شقة ${num}`, 'success');
       } else {
         apt.status = 'pending';
         apt.requestedAt = Date.now();
-        saveState();
+        saveState(num);
         playChime();
         showToast(`تم إرسال إشعار للحارس — شقة ${num}`, 'alert');
       }
