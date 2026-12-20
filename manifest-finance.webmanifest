@@ -3,7 +3,7 @@
   "short_name": "مالية 11",
   "id": "./finance.html",
   "start_url": "./finance.html",
-  "scope": "./",
+  "scope": "./finance.html",
   "display": "standalone",
   "dir": "rtl",
   "lang": "ar",

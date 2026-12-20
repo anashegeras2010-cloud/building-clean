@@ -280,5 +280,11 @@ function initDates(){const t=new Date().toISOString().slice(0,10);
  if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 })();
 </script>
+<button id="installBtn" style="display:none;position:fixed;bottom:18px;inset-inline:18px;z-index:60;padding:14px;border-radius:16px;background:#c9a227;color:#0f2a43;font-weight:900;font-family:Tajawal,sans-serif;box-shadow:0 10px 25px rgba(0,0,0,.25)">📲 تثبيت تطبيق المالية على الجوال</button>
+<script>
+let deferredInstallPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstallPrompt=e;document.getElementById('installBtn').style.display='block';});
+document.getElementById('installBtn').addEventListener('click',async()=>{if(!deferredInstallPrompt)return;deferredInstallPrompt.prompt();await deferredInstallPrompt.userChoice;deferredInstallPrompt=null;document.getElementById('installBtn').style.display='none';});
+</script>
 </body>
 </html>
