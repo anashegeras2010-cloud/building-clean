@@ -661,14 +661,14 @@
         if (audioCtx.state === 'suspended') audioCtx.resume();
 
         const now = audioCtx.currentTime;
-        const notes = [587.33, 880]; // D5 ثم A5
+        const notes = [587.33, 880, 587.33, 880, 587.33, 880];
         notes.forEach((freq, idx) => {
           const osc = audioCtx.createOscillator();
           const gain = audioCtx.createGain();
           osc.type = 'sine';
           osc.frequency.setValueAtTime(freq, now + idx * 0.14);
           gain.gain.setValueAtTime(0.001, now + idx * 0.14);
-          gain.gain.exponentialRampToValueAtTime(0.12, now + idx * 0.14 + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.5, now + idx * 0.14 + 0.03);
           gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.14 + 0.35);
           osc.connect(gain);
           gain.connect(audioCtx.destination);
@@ -684,7 +684,7 @@
       state.soundEnabled = !state.soundEnabled;
       saveState();
       renderSoundIcon();
-      showToast(state.soundEnabled ? 'تم تفعيل التنبيه الصوتي' : 'تم كتم التنبيه الصوتي', 'success');
+      showToast(state.soundEnabled ? 'تم تفعيل التنبيه الصوتي' : 'تم كتم التنبيه الصوتي', 'success'); if(state.soundEnabled) playChime();
     }
 
     function renderSoundIcon() {
