@@ -282,16 +282,6 @@
         </div>
       </div>
 
-      <!-- قائمة سريعة بالطلبات النشطة -->
-      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
-        <div class="flex items-center justify-between">
-          <h3 class="text-sm font-black text-slate-900">الطلبات النشطة حالياً</h3>
-          <span id="activeListCount" class="text-xs font-bold text-slate-500">0 طلبات</span>
-        </div>
-        <div id="activeRequestsList" class="space-y-2">
-          <!-- يتم الحقن ديناميكياً -->
-        </div>
-      </div>
     </section>
 
     <!-- ==================== وضع الساكن (معزول ومقفل برمز PIN) ==================== -->
@@ -856,12 +846,12 @@
         }
       }
 
-      countEl.textContent = `${pendingApts.length} طلبات`;
+      if(countEl) countEl.textContent = `${pendingApts.length} طلبات`;
 
       if (pendingApts.length === 0) {
         pendingBadge.className = 'px-3 py-1.5 rounded-full text-xs font-extrabold flex items-center gap-1.5 bg-emerald-50 text-[#047857] border border-emerald-200';
         pendingBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-[#10B981]"></span><span>العمارة نظيفة</span>`;
-        list.innerHTML = `
+        if(list) list.innerHTML = `
           <div class="text-center py-5 text-slate-500 text-sm font-bold bg-slate-50 rounded-xl border border-dashed border-slate-200">
             ✨ لا توجد طلبات حالياً — جميع الشقق نظيفة
           </div>
@@ -872,7 +862,7 @@
       pendingBadge.className = 'px-3 py-1.5 rounded-full text-xs font-extrabold flex items-center gap-1.5 bg-red-50 text-[#DC2626] border border-red-200';
       pendingBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-[#DC2626] animate-pulse"></span><span>${pendingApts.length} طلبات نشطة</span>`;
 
-      list.innerHTML = '';
+      if(!list) return; list.innerHTML = '';
       pendingApts.sort((a, b) => (a.requestedAt || 0) - (b.requestedAt || 0)).forEach(item => {
         const card = document.createElement('div');
         card.className = 'flex items-center justify-between gap-3 p-3 rounded-xl bg-red-50/70 border border-red-200';
@@ -1014,7 +1004,7 @@
       document.getElementById('adminPinsPanel').classList.remove('hidden');
 
       const list = document.getElementById('adminPinsList');
-      list.innerHTML = '';
+      if(!list) return; list.innerHTML = '';
       for (let i = 1; i <= 10; i++) {
         const wrapper = document.createElement('div');
         wrapper.className = 'bg-slate-50 border border-slate-200 rounded-xl p-2.5';
