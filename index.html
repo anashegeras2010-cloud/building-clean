@@ -754,8 +754,24 @@
       renderAll();
     }
 
-    // استلام الحارس للقمامة عند الضغط على شقة حمراء
+    // تأكيد قبل إغلاق الطلب حتى لا يضغط الحارس بالخطأ
+    let pendingCollectApt = null;
     function guardCollectApartment(aptNum) {
+      const apt = state.apartments[aptNum];
+      if (!apt || apt.status !== 'pending') return;
+      pendingCollectApt = aptNum;
+      document.getElementById('collectConfirmText').textContent =
+        `هل تمت إزالة قمامة شقة ${aptNum} (${APT_FLOOR_MAP[aptNum]}) فعلاً؟`;
+      document.getElementById('collectConfirmModal').classList.remove('hidden');
+    }
+    function closeCollectConfirm() {
+      pendingCollectApt = null;
+      document.getElementById('collectConfirmModal').classList.add('hidden');
+    }
+    function confirmCollectApartment() {
+      const aptNum = pendingCollectApt;
+      closeCollectConfirm();
+      if (!aptNum) return;
       const apt = state.apartments[aptNum];
       if (!apt || apt.status !== 'pending') return;
 
@@ -1216,5 +1232,16 @@
     });
     if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js'));}
   </script>
+  <!-- نافذة تأكيد إزالة القمامة -->
+  <div id="collectConfirmModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 text-center">
+      <div class="text-5xl mb-3">🗑️</div>
+      <p id="collectConfirmText" class="text-lg font-black text-slate-800 mb-5"></p>
+      <div class="grid grid-cols-2 gap-3">
+        <button type="button" onclick="confirmCollectApartment()" class="py-3 rounded-2xl bg-[#047857] text-white font-black text-base active:scale-95 transition">نعم، تمت الإزالة</button>
+        <button type="button" onclick="closeCollectConfirm()" class="py-3 rounded-2xl bg-slate-100 text-slate-700 font-black text-base active:scale-95 transition">إلغاء</button>
+      </div>
+    </div>
+  </div>
 </body>
 </html>
