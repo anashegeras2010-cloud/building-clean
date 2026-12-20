@@ -513,8 +513,8 @@
   </script>
 
   <script>
-    const STORAGE_KEY = 'building_cleanliness_app_v2';
-    const ADMIN_PIN = '9999';
+    const STORAGE_KEY = 'building_cleanliness_app_v3';
+    const ADMIN_PIN = '169612';
 
     // قراءة الدور من الرابط: ?role=admin أو ?role=guard أو ?role=resident
     const urlParams = new URLSearchParams(window.location.search);
@@ -561,11 +561,7 @@
     });
 
     function getDefaultPins() {
-      const pins = {};
-      for (let i = 1; i <= 10; i++) {
-        pins[i] = String(1100 + i); // 1101 إلى 1110
-      }
-      return pins;
+      return {"1": "5834", "2": "8923", "3": "8956", "4": "3825", "5": "7075", "6": "3182", "7": "1542", "8": "2877", "9": "6909", "10": "9962"};
     }
 
     function formatClock(timestamp) {
@@ -648,7 +644,6 @@
           const before = JSON.stringify(state.apartments);
           applyingRemote = true;
           if (remote.apartments) state.apartments = remote.apartments;
-          if (remote.pins) state.pins = { ...getDefaultPins(), ...remote.pins };
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
           renderAll();
           applyingRemote = false;
@@ -670,7 +665,6 @@
       if (!dbRef || applyingRemote) return;
       dbRef.set({
         apartments: state.apartments,
-        pins: state.pins,
         updatedAt: Date.now(),
         updatedBy: CLIENT_ID
       }).catch(e => console.warn('تعذر الحفظ السحابي', e));
