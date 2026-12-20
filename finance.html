@@ -110,6 +110,11 @@
     <button class="btn bg-[#0f2a43] text-white self-end">حفظ الإعدادات</button>
    </form>
    <div class="mt-4">
+    <label class="text-xs font-extrabold">رسوم خاصة لكل شقة حسب المساحة (اتركها فارغة للرسوم الموحدة)</label>
+    <div id="feesList" class="grid grid-cols-2 gap-2 mt-2"></div>
+    <button class="btn w-full bg-slate-100 mt-2" onclick="saveFees()">حفظ الرسوم الخاصة</button>
+   </div>
+   <div class="mt-4">
     <label class="text-xs font-extrabold">أسماء الملاك (اختياري، مستقبلًا الاسم الثلاثي)</label>
     <div id="namesList" class="grid grid-cols-2 gap-2 mt-2"></div>
     <button class="btn w-full bg-slate-100 mt-2" onclick="saveNames()">حفظ الأسماء</button>
@@ -156,7 +161,8 @@ function monthsDue(){
  return Math.max(0,(now.getFullYear()-y)*12+(now.getMonth()+1-m)+1);
 }
 function aptPaid(n){return Object.values(data.payments||{}).filter(p=>Number(p.apt)===n).reduce((a,p)=>a+Number(p.amount||0),0);}
-function aptBalance(n){return aptPaid(n)-monthsDue()*Number(data.settings.fee||0);} // + فائض، - مديونية
+function aptFee(n){const f=(data.settings.fees||{})[n];return f!==undefined&&f!==''?Number(f):Number(data.settings.fee||0);}
+function aptBalance(n){return aptPaid(n)-monthsDue()*aptFee(n);} // + فائض، - مديونية
 function totalPayments(){return Object.values(data.payments||{}).reduce((a,p)=>a+Number(p.amount||0),0);}
 function totalExpenses(){return Object.values(data.expenses||{}).reduce((a,e)=>a+Number(e.amount||0),0);}
 function buildingBalance(){return Number(data.settings.opening||0)+totalPayments()-totalExpenses();}
@@ -192,18 +198,20 @@ function render(){
    const bal=aptBalance(n);
    const cls=bal<0?'border-red-200 bg-red-50':bal>0?'border-emerald-200 bg-emerald-50':'border-emerald-200 bg-white';
    return `<div class="flex justify-between items-center border ${cls} rounded-2xl px-4 py-3">
-    <div><div class="font-black">${aptLabel(n)}</div><div class="text-xs text-slate-500 font-bold">دفع ${fmt(aptPaid(n))} من ${fmt(monthsDue()*Number(data.settings.fee||0))}</div></div>
+    <div><div class="font-black">${aptLabel(n)}</div><div class="text-xs text-slate-500 font-bold">دفع ${fmt(aptPaid(n))} من ${fmt(monthsDue()*aptFee(n))} — رسومه ${fmt(aptFee(n))}/شهر</div></div>
     ${statusBadge(bal)}</div>`;}).join('');
   document.getElementById('setFee').value=data.settings.fee||'';
   document.getElementById('setStart').value=data.settings.startMonth||'';
   document.getElementById('setOpening').value=data.settings.opening||0;
+  document.getElementById('feesList').innerHTML=Array.from({length:10},(_,k)=>k+1).map(n=>
+   `<input data-fee-apt="${n}" type="number" min="0" placeholder="رسوم شقة ${n}" value="${(data.settings.fees||{})[n]??''}">`).join('');
   document.getElementById('namesList').innerHTML=Array.from({length:10},(_,k)=>k+1).map(n=>
    `<input data-name-apt="${n}" placeholder="اسم مالك شقة ${n}" value="${(data.names||{})[n]||''}">`).join('');
  } else {
   const n=session.apt, bal=aptBalance(n);
   document.getElementById('ownerTitle').textContent=aptLabel(n);
   document.getElementById('ownerStatus').innerHTML=`
-   <div class="text-sm font-bold text-slate-500">الرسوم الشهرية ${fmt(data.settings.fee)} — المستحق حتى اليوم ${fmt(monthsDue()*Number(data.settings.fee||0))} — دفعت ${fmt(aptPaid(n))}</div>
+   <div class="text-sm font-bold text-slate-500">الرسوم الشهرية ${fmt(aptFee(n))} — المستحق حتى اليوم ${fmt(monthsDue()*aptFee(n))} — دفعت ${fmt(aptPaid(n))}</div>
    <div class="mt-3 text-lg">${statusBadge(bal)}</div>`;
   const pays=Object.entries(data.payments||{}).filter(([,p])=>Number(p.apt)===n).sort((a,b)=>(b[1].date||'').localeCompare(a[1].date||''));
   document.getElementById('ownerPayments').innerHTML=pays.length?pays.map(([,p])=>`
@@ -247,6 +255,9 @@ function delEntry(kind,id){ if(confirm('حذف هذا السجل؟')&&dbRef) dbR
 function saveSettings(e){e.preventDefault();
  push('settings',{fee:Number(document.getElementById('setFee').value||0),startMonth:document.getElementById('setStart').value,opening:Number(document.getElementById('setOpening').value||0)});
  toast('تم حفظ الإعدادات ✓');}
+function saveFees(){
+ const fees={}; document.querySelectorAll('[data-fee-apt]').forEach(inp=>{if(inp.value!=='')fees[inp.dataset.feeApt]=Number(inp.value);});
+ push('settings/fees',fees); toast('تم حفظ الرسوم الخاصة ✓');}
 function saveNames(){
  const names={}; document.querySelectorAll('[data-name-apt]').forEach(inp=>{if(inp.value.trim())names[inp.dataset.nameApt]=inp.value.trim();});
  push('names',names); toast('تم حفظ الأسماء ✓');}
