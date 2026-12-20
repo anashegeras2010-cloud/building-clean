@@ -637,7 +637,7 @@
           return;
         }
         firebase.initializeApp(window.FIREBASE_CONFIG);
-        dbRef = firebase.database().ref('buildingClean/state');
+        dbRef = firebase.database().ref('buildingClean/v2/state');
         dbRef.on('value', snap => {
           const remote = snap.val();
           if (!remote || !remote.apartments) return;
