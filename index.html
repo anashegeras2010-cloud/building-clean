@@ -844,6 +844,7 @@
       }
 
       if(countEl) countEl.textContent = `${pendingApts.length} طلبات`;
+      try{ if(navigator.setAppBadge){ pendingApts.length?navigator.setAppBadge(pendingApts.length):navigator.clearAppBadge(); } }catch(e){}
 
       if (pendingApts.length === 0) {
         pendingBadge.className = 'px-3 py-1.5 rounded-full text-xs font-extrabold flex items-center gap-1.5 bg-emerald-50 text-[#047857] border border-emerald-200';
