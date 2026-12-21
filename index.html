@@ -535,6 +535,19 @@
       return {"1": "5834", "2": "8923", "3": "8956", "4": "3825", "5": "7075", "6": "3182", "7": "1542", "8": "2877", "9": "6909", "10": "9962"};
     }
 
+    function timeAgo(timestamp) {
+      if (!timestamp) return '';
+      const mins = Math.floor((Date.now() - timestamp) / 60000);
+      if (mins < 1) return 'الآن';
+      if (mins === 1) return 'منذ دقيقة';
+      if (mins === 2) return 'منذ دقيقتين';
+      if (mins < 11) return 'منذ ' + mins + ' دقائق';
+      if (mins < 60) return 'منذ ' + mins + ' دقيقة';
+      const hrs = Math.floor(mins / 60);
+      if (hrs === 1) return 'منذ ساعة';
+      if (hrs === 2) return 'منذ ساعتين';
+      return 'منذ ' + hrs + ' ساعات';
+    }
     function formatClock(timestamp) {
       if (!timestamp) return '';
       try {
@@ -779,7 +792,7 @@
           <span class="absolute -top-2 -left-1.5 bg-white text-[#DC2626] w-6 h-6 rounded-full text-xs flex items-center justify-center shadow border border-red-200">🗑️</span>
           <span class="text-sm sm:text-base font-black leading-none">شقة ${aptNum}</span>
           <span class="text-[10px] font-extrabold bg-black/25 px-2 py-0.5 rounded-full mt-1">اضغط للاستلام</span>
-          <span class="text-[9px] font-bold opacity-90 mt-0.5">${formatClock(apt.requestedAt)}</span>
+          <span class="text-[9px] font-bold opacity-90 mt-0.5">${timeAgo(apt.requestedAt)}</span>
         `;
       } else if (isFlashing) {
         btn.classList.add('apt-collected-flash');
@@ -869,7 +882,7 @@
             <span class="w-9 h-9 rounded-lg bg-[#DC2626] text-white font-black text-sm flex items-center justify-center shrink-0">${item.num}</span>
             <div>
               <p class="text-sm font-black text-slate-900">شقة ${item.num} — ${APT_FLOOR_MAP[item.num]}</p>
-              <p class="text-xs font-semibold text-red-700">وقت الطلب: ${formatClock(item.requestedAt)}</p>
+              <p class="text-xs font-semibold text-red-700">طلب الرفع: ${timeAgo(item.requestedAt)}</p>
             </div>
           </div>
           <button type="button" onclick="guardCollectApartment(${item.num})"
@@ -1105,7 +1118,7 @@
         statusBadge.className = 'inline-flex items-center gap-1.5 text-xs font-extrabold px-3 py-1 rounded-full bg-[#DC2626] text-white mb-1.5';
         statusBadge.textContent = '🚨 طلب نشط عند الحارس';
         statusText.textContent = `شقة ${aptNum} (${APT_FLOOR_MAP[aptNum]}) مضاءة الآن باللون الأحمر عند الحارس.`;
-        statusTime.textContent = `وقت الإرسال: ${formatClock(apt.requestedAt)}`;
+        statusTime.textContent = `وقت الإرسال: ${timeAgo(apt.requestedAt)}`;
         statusTime.classList.remove('hidden');
 
         actionBtn.className = 'w-full py-6 px-6 rounded-3xl text-white font-black text-xl sm:text-2xl shadow-lg transition-all active:scale-[0.98] flex flex-col items-center justify-center gap-2 cursor-pointer bg-[#DC2626] hover:bg-red-700';
@@ -1190,6 +1203,7 @@
     window.addEventListener('DOMContentLoaded', () => {
       populateApartmentSelects();
       renderAll();
+    setInterval(renderAll, 30000);
     initRealtimeSync();
     });
   </script>
