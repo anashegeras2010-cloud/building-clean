@@ -171,6 +171,26 @@
   <!-- المحتوى الرئيسي -->
   <main class="flex-1 w-full max-w-xl mx-auto px-4 py-5 pb-12 space-y-5">
 
+    <!-- بوابة رمز الحارس / المدير -->
+    <section id="roleGateCard" class="hidden bg-white rounded-3xl p-5 border border-slate-200 shadow-sm space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h3 id="roleGateTitle" class="text-base font-black text-slate-900">الدخول بالرمز</h3>
+          <p class="text-xs text-slate-500 font-medium mt-0.5">أدخل الرمز السري الخاص بك للمتابعة.</p>
+        </div>
+        <span class="text-2xl">🔐</span>
+      </div>
+      <form onsubmit="handleRoleGateLogin(event)" class="space-y-3.5">
+        <div>
+          <label for="roleGatePinInput" class="block text-xs font-extrabold text-slate-700 mb-1.5">الرمز السري:</label>
+          <input id="roleGatePinInput" type="password" inputmode="numeric" maxlength="6" required placeholder="أدخل الرمز"
+            class="w-full py-3 px-3.5 rounded-xl border-2 border-slate-200 bg-slate-50 text-slate-900 font-extrabold text-base tracking-widest focus:outline-none focus:border-[#0284C7]" />
+        </div>
+        <p id="roleGateErrorMsg" class="hidden text-xs font-extrabold text-[#DC2626] bg-red-50 border border-red-200 rounded-xl px-3 py-2"></p>
+        <button type="submit" class="w-full py-3.5 px-5 rounded-2xl bg-[#0284C7] hover:bg-sky-700 text-white font-black text-base shadow-md transition active:scale-[0.98] cursor-pointer">دخول</button>
+      </form>
+    </section>
+
     <!-- ==================== وضع الحارس ==================== -->
     <section id="guardView" class="space-y-4">
       <!-- دليل الألوان -->
@@ -443,19 +463,12 @@
         </button>
       </div>
 
-      <!-- قائمة تعديل رموز الشقق بعد التحقق -->
+      <!-- الرموز تُدار الآن عبر Firebase Authentication -->
       <div id="adminPinsPanel" class="hidden space-y-3">
-        <div id="adminPinsList" class="grid grid-cols-2 gap-2.5">
-          <!-- يتم الحقن ديناميكياً -->
-        </div>
-        <div class="flex gap-2 pt-2">
-          <button type="button" onclick="resetDefaultPins()" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-xs cursor-pointer">
-            استعادة رموز الملف
-          </button>
-          <button type="button" onclick="saveAdminPins()" class="flex-1 py-2.5 rounded-xl bg-[#0284C7] hover:bg-sky-700 text-white font-extrabold text-sm cursor-pointer">
-            حفظ الرموز
-          </button>
-        </div>
+        <p class="text-xs font-bold text-slate-600 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2.5 leading-relaxed">
+          تم نقل التحقق من الرموز إلى Firebase Authentication لحماية البيانات، فلم تعد الرموز محفوظة داخل التطبيق ولا يمكن عرضها أو تعديلها من هنا. لتغيير أي رمز تواصل مع مسؤول النظام ليعدّله من لوحة Firebase.
+        </p>
+        <button type="button" onclick="signOutApp()" class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-sm cursor-pointer">تسجيل الخروج</button>
       </div>
     </div>
   </div>
@@ -471,6 +484,7 @@
   <!-- مزامنة فورية عبر Firebase: ضع بيانات مشروعك هنا -->
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script>
     window.FIREBASE_CONFIG = {
       apiKey: "AIzaSyDYIRZNp6cAZySISq59PDi_aheFB32S2Ns",
@@ -485,7 +499,33 @@
 
   <script>
     const STORAGE_KEY = 'building_cleanliness_app_v3';
-    const ADMIN_PIN = '169612';
+    // ===== Firebase Authentication: الرمز يُتحقق منه خادمياً، ولا رموز داخل الكود =====
+    const AUTH_PREFIX = 'B11!xQ7#mZ2@kR9-';
+    let currentAuthEmail = null;
+    let authChecked = false;
+    function emailForApt(n) { return 'apt' + n + '@building11.app'; }
+    function aptFromEmail(email) {
+      const mm = /^apt(\d+)@building11\.app$/.exec(email || '');
+      return mm ? Number(mm[1]) : null;
+    }
+    function isAdminAuthed() { return currentAuthEmail === 'admin@building11.app'; }
+    function isGuardAuthed() { return currentAuthEmail === 'guard@building11.app' || isAdminAuthed(); }
+    async function signInWithPin(email, pin) {
+      await firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+      return firebase.auth().signInWithEmailAndPassword(email, AUTH_PREFIX + pin);
+    }
+    function authErrorText(e) {
+      const code = (e && e.code) || '';
+      if (code.includes('network')) return 'تعذر الاتصال بالإنترنت. تحقق من الاتصال وحاول مرة أخرى.';
+      if (code.includes('too-many-requests')) return 'محاولات كثيرة. انتظر قليلاً ثم حاول مرة أخرى.';
+      return 'الرمز غير صحيح. تحقق من الرمز وحاول مرة أخرى.';
+    }
+    async function signOutApp() {
+      try { await firebase.auth().signOut(); } catch (e) {}
+      closeAdminModal();
+      showToast('تم تسجيل الخروج', 'success');
+      renderAll();
+    }
 
     // قراءة الدور من الرابط: ?role=admin أو ?role=guard أو ?role=resident
     const urlParams = new URLSearchParams(window.location.search);
@@ -531,10 +571,6 @@
       APT_FLOOR_MAP[f.leftApt] = f.label;
     });
 
-    function getDefaultPins() {
-      return {"1": "5834", "2": "8923", "3": "8956", "4": "3825", "5": "7075", "6": "3182", "7": "1542", "8": "2877", "9": "6909", "10": "9962"};
-    }
-
     function timeAgo(timestamp) {
       if (!timestamp) return '';
       const mins = Math.floor((Date.now() - timestamp) / 60000);
@@ -574,7 +610,6 @@
       return {
         mode: ACTIVE_ROLE === 'resident' ? 'resident' : 'guard',
         soundEnabled: true,
-        pins: getDefaultPins(),
         residentSession: {
           authenticatedApt: null,
           lockedToApt: false
@@ -593,11 +628,9 @@
           ...createDefaultState(),
           ...parsed,
           mode: ACTIVE_ROLE === 'resident' ? 'resident' : (ACTIVE_ROLE === 'guard' ? 'guard' : (parsed.mode || 'guard')),
-          pins: { ...getDefaultPins(), ...(parsed.pins || {}) },
           residentSession: {
             authenticatedApt: null,
-            lockedToApt: false,
-            ...(parsed.residentSession || {})
+            lockedToApt: Boolean(parsed.residentSession && parsed.residentSession.lockedToApt)
           }
         };
       } catch {
@@ -613,42 +646,62 @@
 
     // ===== مزامنة فورية: طلب المالك يصل الحارس لحظياً بدون تحديث =====
     const CLIENT_ID = Math.random().toString(36).slice(2);
-    let dbRef = null, applyingRemote = false;
-    function initRealtimeSync() {
+    let dbRef = null, applyingRemote = false, syncStarted = false;
+    function initFirebase() {
       try {
-        if (!window.firebase || !window.FIREBASE_CONFIG || window.FIREBASE_CONFIG.apiKey.includes('ضع')) {
-          console.warn('Firebase غير مهيأ بعد: ضع بيانات المشروع في FIREBASE_CONFIG');
-          return;
-        }
-        firebase.initializeApp(window.FIREBASE_CONFIG);
-        dbRef = firebase.database().ref('buildingClean/v2/state');
-        dbRef.on('value', snap => {
-          const remote = snap.val();
-          if (!remote || !remote.apartments) return;
-          const before = JSON.stringify(state.apartments);
-          applyingRemote = true;
-          for (const [n, a] of Object.entries(remote.apartments)) {
-            if (a && a.updatedBy !== CLIENT_ID) state.apartments[n] = a;
-          }
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        if (!window.firebase || !window.FIREBASE_CONFIG) return;
+        if (!firebase.apps.length) firebase.initializeApp(window.FIREBASE_CONFIG);
+        firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
+        firebase.auth().onAuthStateChanged(user => {
+          authChecked = true;
+          currentAuthEmail = user ? user.email : null;
+          const apt = aptFromEmail(currentAuthEmail);
+          state.residentSession.authenticatedApt = apt;
+          if (user) startRealtimeSync(); else stopRealtimeSync();
           renderAll();
-          applyingRemote = false;
-          // تنبيه صوتي للحارس عند وصول طلب جديد
-          if (ACTIVE_ROLE !== 'resident' && before !== JSON.stringify(state.apartments)) {
-            const newPending = Object.entries(state.apartments)
-              .filter(([n,a]) => a.status === 'pending')
-              .map(([n]) => n);
-            if (newPending.length) {
-              playChime();
-              showToast('طلب رفع قمامة: شقة ' + newPending.join('، '), 'alert');
-              if (navigator.vibrate) navigator.vibrate([200,100,200]);
-            }
-          }
         });
-      } catch (e) { console.warn('تعذر بدء المزامنة', e); }
+      } catch (e) { console.warn('تعذر تهيئة Firebase', e); }
+    }
+    function startRealtimeSync() {
+      if (syncStarted) return;
+      syncStarted = true;
+      dbRef = firebase.database().ref('buildingClean/v2/state');
+      dbRef.on('value', snap => {
+        const remote = snap.val();
+        if (!remote || !remote.apartments) return;
+        const before = JSON.stringify(state.apartments);
+        applyingRemote = true;
+        for (const [n, a] of Object.entries(remote.apartments)) {
+          if (a && a.updatedBy !== CLIENT_ID) state.apartments[n] = a;
+        }
+        persistLocal();
+        renderAll();
+        applyingRemote = false;
+        if (ACTIVE_ROLE !== 'resident' && before !== JSON.stringify(state.apartments)) {
+          const newPending = Object.entries(state.apartments)
+            .filter(([n,a]) => a.status === 'pending')
+            .map(([n]) => n);
+          if (newPending.length) {
+            playChime();
+            showToast('طلب رفع قمامة: شقة ' + newPending.join('، '), 'alert');
+            if (navigator.vibrate) navigator.vibrate([200,100,200]);
+          }
+        }
+      }, err => console.warn('تعذر قراءة البيانات', err));
+    }
+    function stopRealtimeSync() {
+      if (dbRef) dbRef.off();
+      dbRef = null;
+      syncStarted = false;
+    }
+    function persistLocal() {
+      try {
+        const { pins, ...rest } = state;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(rest));
+      } catch {}
     }
     function pushApartmentToCloud(aptNum) {
-      if (!dbRef || applyingRemote || !aptNum) return;
+      if (!dbRef || applyingRemote || !aptNum || !firebase.auth().currentUser) return;
       const apt = { ...state.apartments[aptNum], updatedBy: CLIENT_ID, updatedAt: Date.now() };
       state.apartments[aptNum] = apt;
       dbRef.child('apartments/' + aptNum).set(apt)
@@ -656,11 +709,7 @@
     }
 
     function saveState(changedApt) {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch {
-        // تجاهل خطأ التخزين في حال عدم توفره
-      }
+      persistLocal();
       if (changedApt) pushApartmentToCloud(changedApt);
     }
 
@@ -732,7 +781,7 @@
     }
 
     function switchMode(newMode) {
-      if (ACTIVE_ROLE !== 'admin') return;
+      if (ACTIVE_ROLE !== 'admin' || !isAdminAuthed()) return;
       state.mode = newMode;
       saveState();
       renderAll();
@@ -741,6 +790,7 @@
     // تأكيد قبل إغلاق الطلب حتى لا يضغط الحارس بالخطأ
     let pendingCollectApt = null;
     function guardCollectApartment(aptNum) {
+      if (!isGuardAuthed()) { showToast('أدخل رمز الحارس أولاً', 'alert'); renderAll(); return; }
       const apt = state.apartments[aptNum];
       if (!apt || apt.status !== 'pending') return;
       pendingCollectApt = aptNum;
@@ -753,6 +803,7 @@
       document.getElementById('collectConfirmModal').classList.add('hidden');
     }
     function confirmCollectApartment() {
+      if (!isGuardAuthed()) { closeCollectConfirm(); showToast('أدخل رمز الحارس أولاً', 'alert'); return; }
       const aptNum = pendingCollectApt;
       closeCollectConfirm();
       if (!aptNum) return;
@@ -912,28 +963,46 @@
       });
     }
 
-    // تسجيل دخول الساكن مع عزل كامل لشقته فقط
-    function handleResidentLogin(e) {
+    // تسجيل دخول الساكن عبر Firebase Authentication
+    async function handleResidentLogin(e) {
       e.preventDefault();
       const aptNum = Number(document.getElementById('loginAptSelect').value);
       const pin = document.getElementById('loginPinInput').value.trim();
       const lockDevice = document.getElementById('lockDeviceCheckbox').checked;
       const errEl = document.getElementById('loginErrorMsg');
-
-      if (state.pins[aptNum] !== pin) {
-        errEl.textContent = 'رمز PIN غير صحيح لهذه الشقة. تحقق من الرمز وحاول مرة أخرى.';
+      try {
+        await signInWithPin(emailForApt(aptNum), pin);
+      } catch (err) {
+        errEl.textContent = authErrorText(err);
         errEl.classList.remove('hidden');
         return;
       }
-
       errEl.classList.add('hidden');
       state.residentSession.authenticatedApt = aptNum;
       state.residentSession.lockedToApt = lockDevice;
       document.getElementById('loginPinInput').value = '';
       saveState();
-
       showToast(`تم الدخول إلى شقة ${aptNum} بنجاح`, 'success');
-      renderResidentView();
+      renderAll();
+    }
+
+    // بوابة رمز الحارس / المدير
+    async function handleRoleGateLogin(e) {
+      e.preventDefault();
+      const pin = document.getElementById('roleGatePinInput').value.trim();
+      const errEl = document.getElementById('roleGateErrorMsg');
+      const email = ACTIVE_ROLE === 'guard' ? 'guard@building11.app' : 'admin@building11.app';
+      try {
+        await signInWithPin(email, pin);
+      } catch (err) {
+        errEl.textContent = authErrorText(err);
+        errEl.classList.remove('hidden');
+        return;
+      }
+      errEl.classList.add('hidden');
+      document.getElementById('roleGatePinInput').value = '';
+      showToast('تم تسجيل الدخول بنجاح', 'success');
+      renderAll();
     }
 
     // قفل أو فك قفل الجهاز على شقة الساكن
@@ -969,31 +1038,33 @@
       document.getElementById('switchAptModal').classList.add('hidden');
     }
 
-    function handleSwitchApartment(e) {
+    async function handleSwitchApartment(e) {
       e.preventDefault();
       const targetApt = Number(document.getElementById('switchAptSelect').value);
       const pin = document.getElementById('switchPinInput').value.trim();
       const errEl = document.getElementById('switchErrorMsg');
-
-      if (state.pins[targetApt] !== pin) {
-        errEl.textContent = 'رمز PIN غير صحيح للشقة المختارة.';
+      try {
+        await signInWithPin(emailForApt(targetApt), pin);
+      } catch (err) {
+        errEl.textContent = authErrorText(err);
         errEl.classList.remove('hidden');
         return;
       }
-
+      errEl.classList.add('hidden');
       state.residentSession.authenticatedApt = targetApt;
       saveState();
       closeSwitchApartmentModal();
       showToast(`تم التبديل إلى شقة ${targetApt}`, 'success');
-      renderResidentView();
+      renderAll();
     }
 
-    // نافذة إدارة رموز الشقق للمشرف
+    // نافذة إدارة الرموز للمشرف (التحقق عبر Firebase Authentication)
     function openAdminModal() {
       document.getElementById('adminPinInput').value = '';
       document.getElementById('adminAuthError').classList.add('hidden');
-      document.getElementById('adminAuthBox').classList.remove('hidden');
-      document.getElementById('adminPinsPanel').classList.add('hidden');
+      const authed = isAdminAuthed();
+      document.getElementById('adminAuthBox').classList.toggle('hidden', authed);
+      document.getElementById('adminPinsPanel').classList.toggle('hidden', !authed);
       document.getElementById('adminModal').classList.remove('hidden');
     }
 
@@ -1001,58 +1072,27 @@
       document.getElementById('adminModal').classList.add('hidden');
     }
 
-    function verifyAdminPin() {
+    async function verifyAdminPin() {
       const inputPin = document.getElementById('adminPinInput').value.trim();
       const errEl = document.getElementById('adminAuthError');
-      if (inputPin !== ADMIN_PIN) {
-        errEl.textContent = 'رمز المشرف غير صحيح.';
+      try {
+        await signInWithPin('admin@building11.app', inputPin);
+      } catch (err) {
+        errEl.textContent = authErrorText(err);
         errEl.classList.remove('hidden');
         return;
       }
-
       errEl.classList.add('hidden');
+      document.getElementById('adminPinInput').value = '';
       document.getElementById('adminAuthBox').classList.add('hidden');
       document.getElementById('adminPinsPanel').classList.remove('hidden');
-
-      const list = document.getElementById('adminPinsList');
-      if(!list) return; list.innerHTML = '';
-      for (let i = 1; i <= 10; i++) {
-        const wrapper = document.createElement('div');
-        wrapper.className = 'bg-slate-50 border border-slate-200 rounded-xl p-2.5';
-        wrapper.innerHTML = `
-          <label class="block text-[11px] font-extrabold text-slate-700 mb-1">شقة ${i} (${APT_FLOOR_MAP[i]})</label>
-          <input type="text" inputmode="numeric" maxlength="6" data-pin-apt="${i}" value="${state.pins[i]}"
-            class="w-full py-1.5 px-2.5 rounded-lg border border-slate-300 bg-white text-slate-900 font-extrabold text-sm tracking-wider" />
-        `;
-        list.appendChild(wrapper);
-      }
-    }
-
-    function saveAdminPins() {
-      const inputs = document.querySelectorAll('[data-pin-apt]');
-      inputs.forEach(inp => {
-        const apt = Number(inp.getAttribute('data-pin-apt'));
-        const val = inp.value.trim();
-        if (val.length >= 4) {
-          state.pins[apt] = val;
-        }
-      });
-      saveState();
-      closeAdminModal();
-      showToast('تم حفظ رموز الشقق بنجاح', 'success');
-    }
-
-    function resetDefaultPins() {
-      state.pins = getDefaultPins();
-      saveState();
-      verifyAdminPin();
-      showToast('تمت استعادة رموز الشقق من الملف', 'success');
+      renderAll();
     }
 
     // تبديل طلب الساكن لشقته الموثقة فقط
     function toggleResidentRequest() {
       const num = state.residentSession.authenticatedApt;
-      if (!num) return;
+      if (!num || currentAuthEmail !== emailForApt(num)) { showToast('سجّل الدخول برمز شقتك أولاً', 'alert'); renderAll(); return; }
 
       const apt = state.apartments[num];
       if (apt.status === 'pending') {
@@ -1146,7 +1186,7 @@
     }
 
     function applyRoleVisibility() {
-      const isAdmin = ACTIVE_ROLE === 'admin';
+      const isAdmin = ACTIVE_ROLE === 'admin' && isAdminAuthed();
       const tabs = document.getElementById('roleTabsWrapper');
       const settingsBtn = document.getElementById('adminSettingsBtn');
       const adminFooter = document.getElementById('adminFooterBtnWrapper');
@@ -1164,9 +1204,18 @@
     function renderAll() {
       applyRoleVisibility();
 
+      const gated = (ACTIVE_ROLE === 'guard' && !isGuardAuthed()) ||
+                    (ACTIVE_ROLE === 'admin' && !isAdminAuthed());
+      const gateCard = document.getElementById('roleGateCard');
+      if (gateCard) {
+        gateCard.classList.toggle('hidden', !gated);
+        document.getElementById('roleGateTitle').textContent =
+          ACTIVE_ROLE === 'guard' ? 'دخول الحارس' : 'دخول المدير';
+      }
+
       const isGuard = state.mode === 'guard';
-      document.getElementById('guardView').classList.toggle('hidden', !isGuard);
-      document.getElementById('residentView').classList.toggle('hidden', isGuard);
+      document.getElementById('guardView').classList.toggle('hidden', gated || !isGuard);
+      document.getElementById('residentView').classList.toggle('hidden', gated || isGuard);
 
       const tabGuard = document.getElementById('tabGuard');
       const tabResident = document.getElementById('tabResident');
@@ -1204,7 +1253,7 @@
       populateApartmentSelects();
       renderAll();
     setInterval(renderAll, 30000);
-    initRealtimeSync();
+    initFirebase();
     });
   </script>
   <button id="installBtn" type="button" style="display:none;position:fixed;bottom:18px;inset-inline:18px;z-index:60;padding:14px;border-radius:16px;background:#047857;color:#fff;font-weight:900;font-family:Tajawal,sans-serif;box-shadow:0 10px 25px rgba(0,0,0,.25)">📲 تثبيت التطبيق على الجوال</button>
