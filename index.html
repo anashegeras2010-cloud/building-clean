@@ -833,7 +833,7 @@
 
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'relative w-full min-h-[86px] sm:min-h-[94px] rounded-xl flex flex-col items-center justify-center px-1 py-2 transition-all active:scale-95';
+      btn.className = 'relative w-full min-h-[78px] sm:min-h-[84px] rounded-xl flex flex-col items-center justify-center px-1 py-2 transition-all active:scale-95';
 
       if (isPending) {
         btn.classList.add('apt-alert', 'cursor-pointer');
@@ -841,23 +841,23 @@
         btn.onclick = () => guardCollectApartment(aptNum);
         btn.innerHTML = `
           <span class="absolute -top-2 -left-1.5 bg-white text-[#DC2626] w-6 h-6 rounded-full text-xs flex items-center justify-center shadow border border-red-200">🗑️</span>
-          <span class="text-xl sm:text-2xl font-black leading-tight whitespace-nowrap">شقة ${aptNum}</span>
-          <span class="text-[13px] sm:text-sm font-black bg-black/30 px-2.5 py-0.5 rounded-full mt-1 leading-snug whitespace-nowrap">اضغط للاستلام</span>
+          <span class="text-lg sm:text-xl font-extrabold leading-tight whitespace-nowrap">شقة ${aptNum}</span>
+          <span class="text-xs sm:text-[13px] font-extrabold bg-black/30 px-2.5 py-0.5 rounded-full mt-1 leading-snug whitespace-nowrap">اضغط للاستلام</span>
           <span class="text-xs font-extrabold mt-0.5 leading-snug">${timeAgo(apt.requestedAt)}</span>
         `;
       } else if (isFlashing) {
         btn.classList.add('apt-collected-flash');
         btn.innerHTML = `
-          <span class="text-lg leading-none">✅</span>
-          <span class="text-xl sm:text-2xl font-black mt-0.5 leading-tight whitespace-nowrap">شقة ${aptNum}</span>
-          <span class="text-sm sm:text-base font-black leading-snug">تم الاستلام</span>
+          <span class="text-base leading-none">✅</span>
+          <span class="text-lg sm:text-xl font-extrabold mt-0.5 leading-tight whitespace-nowrap">شقة ${aptNum}</span>
+          <span class="text-xs sm:text-sm font-extrabold leading-snug">تم الاستلام</span>
         `;
       } else {
         btn.classList.add('apt-clean', 'cursor-default');
         btn.innerHTML = `
-          <span class="text-lg font-black leading-none mb-0.5">✓</span>
-          <span class="text-xl sm:text-2xl font-black leading-tight whitespace-nowrap">شقة ${aptNum}</span>
-          <span class="text-sm sm:text-base font-black leading-snug">نظيفة</span>
+          <span class="text-base font-extrabold leading-none mb-0.5">✓</span>
+          <span class="text-lg sm:text-xl font-extrabold leading-tight whitespace-nowrap">شقة ${aptNum}</span>
+          <span class="text-xs sm:text-sm font-extrabold leading-snug">نظيفة</span>
         `;
       }
 
