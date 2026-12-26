@@ -237,7 +237,7 @@
 
             <!-- صفوف الأدوار (يتم رسمها بالكامل بالجافاسكريبت) -->
             <div id="buildingFloors" class="relative z-10 py-3 px-0 sm:px-0 flex flex-col gap-3 w-full">
-              <!-- حقن ديناميكي للأدوار من الملحق إلى الدور 1 -->
+              <!-- حقن ديناميكي للأدوار من الملحق إلى الدور الأول -->
             </div>
           </div>
 
@@ -387,7 +387,7 @@
         <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200 text-center">
           <div>
             <p class="text-[11px] font-bold text-slate-500">الشقة المفعّلة على هذا الجهاز</p>
-            <h3 id="residentActiveAptTitle" class="text-lg font-black text-slate-900">شقة 1 — الدور 1</h3>
+            <h3 id="residentActiveAptTitle" class="text-lg font-black text-slate-900">الدور الأول - شقة رقم 1</h3>
           </div>
         </div>
 
@@ -591,14 +591,14 @@
       }
     }
 
-    // توزيع الأدوار بالترتيب من الأعلى (الملحق) إلى الأسفل (الدور 1)
+    // توزيع الأدوار بالترتيب من الأعلى (الملحق) إلى الأسفل (الدور الأول)
     // اليمين (فردي): 9، 7، 5، 3، 1 — اليسار (زوجي): 10، 8، 6، 4، 2
     const FLOORS = [
       { id: 'roof', label: 'الملحق', rightApt: 9, leftApt: 10 },
-      { id: 'f4', label: 'الدور 4', rightApt: 7, leftApt: 8 },
-      { id: 'f3', label: 'الدور 3', rightApt: 5, leftApt: 6 },
-      { id: 'f2', label: 'الدور 2', rightApt: 3, leftApt: 4 },
-      { id: 'f1', label: 'الدور 1', rightApt: 1, leftApt: 2 }
+      { id: 'f4', label: 'الدور الرابع', rightApt: 7, leftApt: 8 },
+      { id: 'f3', label: 'الدور الثالث', rightApt: 5, leftApt: 6 },
+      { id: 'f2', label: 'الدور الثاني', rightApt: 3, leftApt: 4 },
+      { id: 'f1', label: 'الدور الأول', rightApt: 1, leftApt: 2 }
     ];
 
     // خريطة لمعرفة اسم الدور لكل شقة
@@ -608,16 +608,9 @@
       APT_FLOOR_MAP[f.leftApt] = f.label;
     });
 
-    // اسم الدور بصيغة ترتيبية لقوائم اختيار الشقة: الدور أولاً ثم رقم الشقة
-    const FLOOR_ORDINAL = {
-      'الدور 1': 'الدور الأول',
-      'الدور 2': 'الدور الثاني',
-      'الدور 3': 'الدور الثالث',
-      'الدور 4': 'الدور الرابع',
-      'الملحق': 'الملحق'
-    };
+    // تسمية الشقة: الدور أولاً بالحروف ثم رقم الشقة
     function aptDropdownLabel(i) {
-      return `${FLOOR_ORDINAL[APT_FLOOR_MAP[i]] || APT_FLOOR_MAP[i]} - شقة رقم ${i}`;
+      return `${APT_FLOOR_MAP[i]} - شقة رقم ${i}`;
     }
 
     function timeAgo(timestamp) {
@@ -845,7 +838,7 @@
       if (!apt || apt.status !== 'pending') return;
       pendingCollectApt = aptNum;
       document.getElementById('collectConfirmText').textContent =
-        `هل تمت إزالة قمامة شقة ${aptNum} (${APT_FLOOR_MAP[aptNum]}) فعلاً؟`;
+        `هل تمت إزالة قمامة ${aptDropdownLabel(aptNum)} فعلاً؟`;
       document.getElementById('collectConfirmModal').classList.remove('hidden');
     }
     function closeCollectConfirm() {
@@ -866,7 +859,7 @@
       flashCollectedSet.add(aptNum);
       saveState(aptNum);
 
-      showToast(`تم استلام قمامة شقة ${aptNum} (${APT_FLOOR_MAP[aptNum]})`, 'success');
+      showToast(`تم استلام قمامة ${aptDropdownLabel(aptNum)}`, 'success');
       renderAll();
 
       setTimeout(() => {
@@ -982,7 +975,7 @@
           <div class="flex items-center gap-2.5">
             <span class="w-9 h-9 rounded-lg bg-[#DC2626] text-white font-black text-sm flex items-center justify-center shrink-0">${item.num}</span>
             <div>
-              <p class="text-sm font-black text-slate-900">شقة ${item.num} — ${APT_FLOOR_MAP[item.num]}</p>
+              <p class="text-sm font-black text-slate-900">${aptDropdownLabel(item.num)}</p>
               <p class="text-xs font-semibold text-red-700">طلب الرفع: ${timeAgo(item.requestedAt)}</p>
             </div>
           </div>
@@ -1197,7 +1190,7 @@
         ? 'px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-slate-800 text-white shrink-0'
         : 'px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-emerald-50 text-[#047857] border border-emerald-200 shrink-0';
 
-      document.getElementById('residentActiveAptTitle').textContent = `شقة ${aptNum} — ${APT_FLOOR_MAP[aptNum]}`;
+      document.getElementById('residentActiveAptTitle').textContent = aptDropdownLabel(aptNum);
 
       const toggleLockBtn = document.getElementById('toggleLockBtn');
       toggleLockBtn.textContent = isLocked ? 'فك قفل الجهاز' : 'قفل الجهاز على شقتي';
@@ -1221,7 +1214,7 @@
         statusBox.className = 'rounded-2xl p-4 border bg-red-50 border-red-200 transition-all';
         statusBadge.className = 'inline-flex items-center gap-1.5 text-xs font-extrabold px-3 py-1 rounded-full bg-[#DC2626] text-white mb-1.5';
         statusBadge.textContent = '🚨 طلب نشط عند الحارس';
-        statusText.textContent = `شقة ${aptNum} (${APT_FLOOR_MAP[aptNum]}) مضاءة الآن باللون الأحمر عند الحارس.`;
+        statusText.textContent = `${aptDropdownLabel(aptNum)} مضاءة الآن باللون الأحمر عند الحارس.`;
         statusTime.textContent = `وقت الإرسال: ${timeAgo(apt.requestedAt)}`;
         statusTime.classList.remove('hidden');
 
@@ -1314,7 +1307,7 @@
         for (let i = 1; i <= 10; i++) {
           if (prevState.apartments[i]?.status !== 'pending' && state.apartments[i]?.status === 'pending') {
             playChime();
-            showToast(`طلب جديد من شقة ${i} (${APT_FLOOR_MAP[i]})`, 'alert');
+            showToast(`طلب جديد من ${aptDropdownLabel(i)}`, 'alert');
           }
         }
         renderAll();
