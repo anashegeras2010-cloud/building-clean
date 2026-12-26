@@ -608,6 +608,18 @@
       APT_FLOOR_MAP[f.leftApt] = f.label;
     });
 
+    // اسم الدور بصيغة ترتيبية لقوائم اختيار الشقة: الدور أولاً ثم رقم الشقة
+    const FLOOR_ORDINAL = {
+      'الدور 1': 'الدور الأول',
+      'الدور 2': 'الدور الثاني',
+      'الدور 3': 'الدور الثالث',
+      'الدور 4': 'الدور الرابع',
+      'الملحق': 'الملحق'
+    };
+    function aptDropdownLabel(i) {
+      return `${FLOOR_ORDINAL[APT_FLOOR_MAP[i]] || APT_FLOOR_MAP[i]} - شقة رقم ${i}`;
+    }
+
     function timeAgo(timestamp) {
       if (!timestamp) return '';
       const mins = Math.floor((Date.now() - timestamp) / 60000);
@@ -994,7 +1006,7 @@
         for (let i = 1; i <= 10; i++) {
           const opt = document.createElement('option');
           opt.value = i;
-          opt.textContent = `شقة ${i} — (${APT_FLOOR_MAP[i]})`;
+          opt.textContent = aptDropdownLabel(i);
           select.appendChild(opt);
         }
         if (current) select.value = current;
