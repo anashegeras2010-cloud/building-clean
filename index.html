@@ -479,11 +479,14 @@
         </button>
       </div>
 
-      <!-- الرموز تُدار الآن عبر Firebase Authentication -->
+      <!-- رموز الشقق: تظهر للمدير فقط من خزنة adminOnly -->
       <div id="adminPinsPanel" class="hidden space-y-3">
-        <p class="text-xs font-bold text-slate-600 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2.5 leading-relaxed">
-          تم نقل التحقق من الرموز إلى Firebase Authentication لحماية البيانات، فلم تعد الرموز محفوظة داخل التطبيق ولا يمكن عرضها أو تعديلها من هنا. لتغيير أي رمز تواصل مع مسؤول النظام ليعدّله من لوحة Firebase.
+        <p class="text-xs font-bold text-slate-600 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2.5 leading-relaxed">
+          الرموز تظهر لك وحدك كمدير.
         </p>
+        <div id="adminPinsList" class="space-y-1.5">
+          <p class="text-xs font-bold text-slate-500 text-center py-2">جارٍ تحميل الرموز…</p>
+        </div>
         <div class="grid grid-cols-2 gap-2">
           <button type="button" onclick="openModeFromModal('guard')" class="py-2.5 rounded-xl bg-[#0284C7] hover:bg-sky-700 text-white font-extrabold text-sm cursor-pointer">فتح وضع الحارس</button>
           <button type="button" onclick="openModeFromModal('resident')" class="py-2.5 rounded-xl bg-[#047857] hover:bg-emerald-800 text-white font-extrabold text-sm cursor-pointer">معاينة وضع الساكن</button>
@@ -1101,7 +1104,49 @@
       renderAll();
     }
 
-    // نافذة إدارة الرموز للمشرف (التحقق عبر Firebase Authentication)
+    // نافذة إدارة الرموز للمشرف: الرموز من خزنة adminOnly وتظهر للمدير فقط
+    async function loadAdminPins() {
+      const list = document.getElementById('adminPinsList');
+      if (!list) return;
+      if (!isAdminAuthed()) { list.innerHTML = ''; return; }
+      list.innerHTML = '<p class="text-xs font-bold text-slate-500 text-center py-2">جارٍ تحميل الرموز…</p>';
+      try {
+        const snap = await firebase.database().ref('buildingClean/adminOnly/pins').once('value');
+        const pins = snap.val() || {};
+        const rows = [['مدير العمارة', pins.admin]];
+        for (let i = 1; i <= 10; i++) rows.push([aptDropdownLabel(i), pins['apt' + i]]);
+        rows.push(['الحارس', pins.guard]);
+        list.innerHTML = '';
+        rows.forEach(([label, pin]) => {
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2';
+          const name = document.createElement('span');
+          name.className = 'text-xs font-extrabold text-slate-700';
+          name.textContent = label;
+          const right = document.createElement('span');
+          right.className = 'flex items-center gap-2';
+          const code = document.createElement('span');
+          code.className = 'text-sm font-black text-slate-900 tracking-widest';
+          code.dir = 'ltr';
+          code.textContent = pin || '—';
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'text-[11px] font-extrabold px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white cursor-pointer';
+          btn.textContent = 'نسخ';
+          btn.onclick = () => {
+            if (navigator.clipboard && pin) navigator.clipboard.writeText(String(pin)).then(() => showToast('تم نسخ رمز ' + label, 'success'));
+          };
+          right.appendChild(code);
+          right.appendChild(btn);
+          row.appendChild(name);
+          row.appendChild(right);
+          list.appendChild(row);
+        });
+      } catch (e) {
+        list.innerHTML = '<p class="text-xs font-bold text-red-600 bg-red-50 border border-red-200 rounded-xl px-3 py-2 text-center">تعذر تحميل الرموز. تحقق من الاتصال وحاول مرة أخرى.</p>';
+      }
+    }
+
     function openAdminModal() {
       document.getElementById('adminPinInput').value = '';
       document.getElementById('adminAuthError').classList.add('hidden');
@@ -1109,10 +1154,13 @@
       document.getElementById('adminAuthBox').classList.toggle('hidden', authed);
       document.getElementById('adminPinsPanel').classList.toggle('hidden', !authed);
       document.getElementById('adminModal').classList.remove('hidden');
+      if (authed) loadAdminPins();
     }
 
     function closeAdminModal() {
       document.getElementById('adminModal').classList.add('hidden');
+      const list = document.getElementById('adminPinsList');
+      if (list) list.innerHTML = '';
     }
 
     async function verifyAdminPin() {
@@ -1129,6 +1177,7 @@
       document.getElementById('adminPinInput').value = '';
       document.getElementById('adminAuthBox').classList.add('hidden');
       document.getElementById('adminPinsPanel').classList.remove('hidden');
+      loadAdminPins();
       renderAll();
     }
 
