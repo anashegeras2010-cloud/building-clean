@@ -165,6 +165,12 @@
         <button type="button" onclick="copyRoleLink('guard')" class="text-[11px] font-extrabold px-2.5 py-1 rounded-lg bg-[#0284C7] hover:bg-sky-700 text-white transition cursor-pointer">رابط الحارس</button>
         <button type="button" onclick="copyRoleLink('resident')" class="text-[11px] font-extrabold px-2.5 py-1 rounded-lg bg-[#047857] hover:bg-emerald-800 text-white transition cursor-pointer">رابط المالك</button>
       </div>
+
+      <!-- شريط الجلسة الحالي -->
+      <div id="sessionBar" class="hidden mt-2.5 flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+        <span id="sessionBarText" class="text-xs font-extrabold text-slate-700"></span>
+        <button type="button" onclick="signOutApp()" class="text-[11px] font-extrabold px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 cursor-pointer shrink-0">تبديل الحساب / تسجيل الخروج</button>
+      </div>
     </div>
   </header>
 
@@ -329,6 +335,14 @@
         </span>
       </div>
 
+      <!-- معاينة المدير لوضع الساكن بدون تسجيل خروج -->
+      <div id="adminPreviewCard" class="hidden bg-amber-50 rounded-3xl p-4 border border-amber-200 shadow-sm space-y-2.5">
+        <p class="text-sm font-black text-amber-900">أنت داخل كمدير — هذه معاينة لوضع الساكن</p>
+        <p class="text-xs font-bold text-amber-800">اختر أي شقة لمعاينتها والتصرف عنها، ولن تُسجَّل خروجك من حساب المدير.</p>
+        <select id="adminPreviewAptSelect" onchange="setAdminPreviewApt(this.value)"
+          class="w-full py-3 px-3.5 rounded-xl border-2 border-amber-200 bg-white text-slate-900 font-extrabold text-sm focus:outline-none"></select>
+      </div>
+
       <!-- شاشة تسجيل الدخول برمز PIN (تظهر إذا لم يُفعل دخول الساكن بعد) -->
       <div id="residentLoginCard" class="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm space-y-4">
         <div class="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -470,6 +484,17 @@
         <p class="text-xs font-bold text-slate-600 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2.5 leading-relaxed">
           تم نقل التحقق من الرموز إلى Firebase Authentication لحماية البيانات، فلم تعد الرموز محفوظة داخل التطبيق ولا يمكن عرضها أو تعديلها من هنا. لتغيير أي رمز تواصل مع مسؤول النظام ليعدّله من لوحة Firebase.
         </p>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="openModeFromModal('guard')" class="py-2.5 rounded-xl bg-[#0284C7] hover:bg-sky-700 text-white font-extrabold text-sm cursor-pointer">فتح وضع الحارس</button>
+          <button type="button" onclick="openModeFromModal('resident')" class="py-2.5 rounded-xl bg-[#047857] hover:bg-emerald-800 text-white font-extrabold text-sm cursor-pointer">معاينة وضع الساكن</button>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="text-[11px] font-extrabold text-slate-500">نسخ الروابط:</span>
+          <button type="button" onclick="copyRoleLink('admin')" class="text-[11px] font-extrabold px-2.5 py-1.5 rounded-lg bg-slate-800 text-white cursor-pointer">رابط المدير</button>
+          <button type="button" onclick="copyRoleLink('guard')" class="text-[11px] font-extrabold px-2.5 py-1.5 rounded-lg bg-[#0284C7] text-white cursor-pointer">رابط الحارس</button>
+          <button type="button" onclick="copyRoleLink('resident')" class="text-[11px] font-extrabold px-2.5 py-1.5 rounded-lg bg-[#047857] text-white cursor-pointer">رابط المالك</button>
+        </div>
+        <button type="button" onclick="closeAdminModal()" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-sm cursor-pointer">إغلاق</button>
         <button type="button" onclick="signOutApp()" class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-sm cursor-pointer">تسجيل الخروج</button>
       </div>
     </div>
@@ -504,6 +529,16 @@
     // ===== Firebase Authentication: الرمز يُتحقق منه خادمياً، ولا رموز داخل الكود =====
     const AUTH_PREFIX = 'B11!xQ7#mZ2@kR9-';
     let currentAuthEmail = null;
+    let adminPreviewApt = 1;
+    function setAdminPreviewApt(v) { adminPreviewApt = Number(v) || 1; renderAll(); }
+    function openModeFromModal(mode) { closeAdminModal(); switchMode(mode); }
+    function sessionLabel() {
+      if (!currentAuthEmail) return '';
+      if (isAdminAuthed()) return 'أنت داخل كمدير العمارة';
+      if (currentAuthEmail === 'guard@building11.app') return 'أنت داخل كحارس';
+      const a = aptFromEmail(currentAuthEmail);
+      return a ? `أنت داخل كشقة ${a}` : 'أنت مسجل الدخول';
+    }
     let authChecked = false;
     function emailForApt(n) { return 'apt' + n + '@building11.app'; }
     function aptFromEmail(email) {
@@ -784,7 +819,7 @@
     }
 
     function switchMode(newMode) {
-      if (ACTIVE_ROLE !== 'admin' || !isAdminAuthed()) return;
+      if (!isAdminAuthed()) return;
       state.mode = newMode;
       saveState();
       renderAll();
@@ -950,7 +985,7 @@
 
     // تعبئة قوائم الشقق في تسجيل الدخول والتبديل
     function populateApartmentSelects() {
-      const ids = ['loginAptSelect', 'switchAptSelect'];
+      const ids = ['loginAptSelect', 'switchAptSelect', 'adminPreviewAptSelect'];
       ids.forEach(id => {
         const select = document.getElementById(id);
         if (!select) return;
@@ -1094,8 +1129,8 @@
 
     // تبديل طلب الساكن لشقته الموثقة فقط
     function toggleResidentRequest() {
-      const num = state.residentSession.authenticatedApt;
-      if (!num || currentAuthEmail !== emailForApt(num)) { showToast('سجّل الدخول برمز شقتك أولاً', 'alert'); renderAll(); return; }
+      const num = isAdminAuthed() ? adminPreviewApt : state.residentSession.authenticatedApt;
+      if (!num || (!isAdminAuthed() && currentAuthEmail !== emailForApt(num))) { showToast('سجّل الدخول برمز شقتك أولاً', 'alert'); renderAll(); return; }
 
       const apt = state.apartments[num];
       if (apt.status === 'pending') {
@@ -1115,7 +1150,14 @@
     }
 
     function renderResidentView() {
-      const aptNum = state.residentSession.authenticatedApt;
+      const adminPreview = isAdminAuthed();
+      const aptNum = adminPreview ? adminPreviewApt : state.residentSession.authenticatedApt;
+      const previewCard = document.getElementById('adminPreviewCard');
+      if (previewCard) {
+        previewCard.classList.toggle('hidden', !adminPreview);
+        const sel = document.getElementById('adminPreviewAptSelect');
+        if (sel && sel.value !== String(adminPreviewApt)) sel.value = String(adminPreviewApt);
+      }
       const isLocked = Boolean(state.residentSession.lockedToApt);
       const loginCard = document.getElementById('residentLoginCard');
       const portalCard = document.getElementById('residentPortalCard');
@@ -1138,7 +1180,7 @@
       loginCard.classList.add('hidden');
       portalCard.classList.remove('hidden');
 
-      lockPill.textContent = isLocked ? `مقفل على شقة ${aptNum}` : 'غير مقفل';
+      lockPill.textContent = adminPreview ? 'معاينة مدير' : (isLocked ? `مقفل على شقة ${aptNum}` : 'غير مقفل');
       lockPill.className = isLocked
         ? 'px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-slate-800 text-white shrink-0'
         : 'px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-emerald-50 text-[#047857] border border-emerald-200 shrink-0';
@@ -1148,6 +1190,7 @@
       const toggleLockBtn = document.getElementById('toggleLockBtn');
       toggleLockBtn.textContent = isLocked ? 'فك قفل الجهاز' : 'قفل الجهاز على شقتي';
 
+      document.getElementById('toggleLockBtn').parentElement.classList.toggle('hidden', adminPreview);
       const switchAptBtn = document.getElementById('switchAptBtn');
       switchAptBtn.disabled = isLocked;
       switchAptBtn.classList.toggle('opacity-50', isLocked);
@@ -1195,7 +1238,13 @@
     }
 
     function applyRoleVisibility() {
-      const isAdmin = ACTIVE_ROLE === 'admin' && isAdminAuthed();
+      const isAdmin = isAdminAuthed();
+      const sessionBar = document.getElementById('sessionBar');
+      if (sessionBar) {
+        sessionBar.classList.toggle('hidden', !authChecked || !currentAuthEmail);
+        sessionBar.classList.toggle('flex', Boolean(authChecked && currentAuthEmail));
+        document.getElementById('sessionBarText').textContent = sessionLabel();
+      }
       const tabs = document.getElementById('roleTabsWrapper');
       const settingsBtn = document.getElementById('adminSettingsBtn');
       const adminFooter = document.getElementById('adminFooterBtnWrapper');
@@ -1206,8 +1255,8 @@
       if (adminFooter) adminFooter.classList.toggle('hidden', !isAdmin);
       if (shareBar) shareBar.classList.toggle('hidden', !isAdmin);
 
-      if (ACTIVE_ROLE === 'guard') state.mode = 'guard';
-      if (ACTIVE_ROLE === 'resident') state.mode = 'resident';
+      if (!isAdmin && ACTIVE_ROLE === 'guard') state.mode = 'guard';
+      if (!isAdmin && ACTIVE_ROLE === 'resident') state.mode = 'resident';
     }
 
     function renderAll() {
