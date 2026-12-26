@@ -171,6 +171,8 @@
   <!-- المحتوى الرئيسي -->
   <main class="flex-1 w-full max-w-xl mx-auto px-4 py-5 pb-12 space-y-5">
 
+    <section id="authLoading" class="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm text-center font-black text-slate-500">جارٍ التحقق من تسجيل الدخول…</section>
+
     <!-- بوابة رمز الحارس / المدير -->
     <section id="roleGateCard" class="hidden bg-white rounded-3xl p-5 border border-slate-200 shadow-sm space-y-4">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -649,9 +651,9 @@
     let dbRef = null, applyingRemote = false, syncStarted = false;
     function initFirebase() {
       try {
-        if (!window.firebase || !window.FIREBASE_CONFIG) return;
+        if (!window.firebase || !window.FIREBASE_CONFIG) { authChecked = true; renderAll(); return; }
         if (!firebase.apps.length) firebase.initializeApp(window.FIREBASE_CONFIG);
-        firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
+        firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {}).then(() => {
         firebase.auth().onAuthStateChanged(user => {
           authChecked = true;
           currentAuthEmail = user ? user.email : null;
@@ -660,7 +662,8 @@
           if (user) startRealtimeSync(); else stopRealtimeSync();
           renderAll();
         });
-      } catch (e) { console.warn('تعذر تهيئة Firebase', e); }
+        });
+      } catch (e) { authChecked = true; renderAll(); console.warn('تعذر تهيئة Firebase', e); }
     }
     function startRealtimeSync() {
       if (syncStarted) return;
@@ -1118,6 +1121,12 @@
       const portalCard = document.getElementById('residentPortalCard');
       const lockPill = document.getElementById('lockStatusPill');
 
+      if (!authChecked) {
+        loginCard.classList.add('hidden');
+        portalCard.classList.add('hidden');
+        lockPill.textContent = 'جارٍ التحقق…';
+        return;
+      }
       if (!aptNum) {
         loginCard.classList.remove('hidden');
         portalCard.classList.add('hidden');
@@ -1204,8 +1213,10 @@
     function renderAll() {
       applyRoleVisibility();
 
-      const gated = (ACTIVE_ROLE === 'guard' && !isGuardAuthed()) ||
-                    (ACTIVE_ROLE === 'admin' && !isAdminAuthed());
+      const authLoading = document.getElementById('authLoading');
+      if (authLoading) authLoading.classList.toggle('hidden', authChecked);
+      const gated = authChecked && ((ACTIVE_ROLE === 'guard' && !isGuardAuthed()) ||
+                    (ACTIVE_ROLE === 'admin' && !isAdminAuthed()));
       const gateCard = document.getElementById('roleGateCard');
       if (gateCard) {
         gateCard.classList.toggle('hidden', !gated);
@@ -1214,8 +1225,8 @@
       }
 
       const isGuard = state.mode === 'guard';
-      document.getElementById('guardView').classList.toggle('hidden', gated || !isGuard);
-      document.getElementById('residentView').classList.toggle('hidden', gated || isGuard);
+      document.getElementById('guardView').classList.toggle('hidden', !authChecked || gated || !isGuard);
+      document.getElementById('residentView').classList.toggle('hidden', !authChecked || gated || isGuard);
 
       const tabGuard = document.getElementById('tabGuard');
       const tabResident = document.getElementById('tabResident');
