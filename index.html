@@ -58,6 +58,11 @@
       box-shadow: 0 2px 6px rgba(16, 185, 129, 0.15);
     }
 
+    .apt-neutral {
+      background: linear-gradient(145deg, #F1F5F9 0%, #E2E8F0 100%);
+      border: 2px solid #CBD5E1;
+      color: #64748B;
+    }
     /* تأثير الوميض الأحمر النابض للشقق التي طلبت رفع القمامة */
     @keyframes redPulse {
       0%, 100% {
@@ -546,6 +551,7 @@
     }
     function isAdminAuthed() { return currentAuthEmail === 'admin@building11.app'; }
     function isGuardAuthed() { return currentAuthEmail === 'guard@building11.app' || isAdminAuthed(); }
+    function ownerAptNum() { return (!isAdminAuthed() && currentAuthEmail !== 'guard@building11.app') ? aptFromEmail(currentAuthEmail) : null; }
     async function signInWithPin(email, pin) {
       await firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL);
       return firebase.auth().signInWithEmailAndPassword(email, AUTH_PREFIX + pin);
@@ -752,14 +758,28 @@
         persistLocal();
         renderAll();
         applyingRemote = false;
-        if (ACTIVE_ROLE !== 'resident' && before !== JSON.stringify(state.apartments)) {
-          const newPending = Object.entries(state.apartments)
-            .filter(([n,a]) => a.status === 'pending')
-            .map(([n]) => n);
-          if (newPending.length) {
-            playChime();
-            showToast('طلب رفع قمامة: شقة ' + newPending.join('، '), 'alert');
-            if (navigator.vibrate) navigator.vibrate([200,100,200]);
+        if (before !== JSON.stringify(state.apartments)) {
+          let prevApts = {};
+          try { prevApts = JSON.parse(before) || {}; } catch {}
+          const own = ownerAptNum();
+          if (own) {
+            // المالك: تنبيه لشقته فقط (استلام طلبه)، ولا شيء عن الجيران
+            const was = prevApts[own] && prevApts[own].status;
+            const nowSt = state.apartments[own] && state.apartments[own].status;
+            if (was === 'pending' && nowSt === 'clean') {
+              playChime();
+              showToast('تم استلام قمامة شقتك ✓', 'success');
+              if (navigator.vibrate) navigator.vibrate(120);
+            }
+          } else if (isGuardAuthed()) {
+            const newPending = Object.entries(state.apartments)
+              .filter(([n,a]) => a.status === 'pending' && !(prevApts[n] && prevApts[n].status === 'pending'))
+              .map(([n]) => n);
+            if (newPending.length) {
+              playChime();
+              showToast('طلب رفع قمامة: شقة ' + newPending.join('، '), 'alert');
+              if (navigator.vibrate) navigator.vibrate([200,100,200]);
+            }
           }
         }
       }, err => console.warn('تعذر قراءة البيانات', err));
@@ -948,6 +968,15 @@
     // بناء عنصر الشقة (يمين أو يسار)
     function createApartmentButton(aptNum) {
       const apt = state.apartments[aptNum];
+      const own = ownerAptNum();
+      if (own && Number(aptNum) !== own) {
+        const nb = document.createElement('button');
+        nb.type = 'button';
+        nb.className = 'relative w-full min-h-[78px] sm:min-h-[84px] rounded-xl flex flex-col items-center justify-center px-1 py-2 apt-neutral cursor-default';
+        nb.setAttribute('aria-label', `شقة ${aptNum}`);
+        nb.innerHTML = `<span class="text-lg sm:text-xl font-extrabold leading-tight whitespace-nowrap">شقة ${aptNum}</span>`;
+        return nb;
+      }
       const isPending = apt && apt.status === 'pending';
       const isFlashing = flashCollectedSet.has(aptNum);
 
@@ -1016,6 +1045,17 @@
 
     // رسم قائمة الطلبات النشطة أسفل العمارة
     function renderActiveList() {
+      const own = ownerAptNum();
+      if (own) {
+        const l0 = document.getElementById('activeRequestsList');
+        const c0 = document.getElementById('activeListCount');
+        const b0 = document.getElementById('pendingBadge');
+        if (l0) l0.innerHTML = '';
+        if (c0) c0.textContent = '';
+        if (b0) b0.className = 'hidden';
+        try { if (navigator.setAppBadge) { (state.apartments[own] && state.apartments[own].status === 'pending') ? navigator.setAppBadge(1) : navigator.clearAppBadge(); } } catch(e) {}
+        return;
+      }
       const list = document.getElementById('activeRequestsList');
       const countEl = document.getElementById('activeListCount');
       const pendingBadge = document.getElementById('pendingBadge');
@@ -1410,10 +1450,18 @@
       if (e.key === STORAGE_KEY) {
         const prevState = state;
         state = loadState();
-        for (let i = 1; i <= 10; i++) {
-          if (prevState.apartments[i]?.status !== 'pending' && state.apartments[i]?.status === 'pending') {
+        const own = ownerAptNum();
+        if (own) {
+          if (prevState.apartments[own]?.status === 'pending' && state.apartments[own]?.status === 'clean') {
             playChime();
-            showToast(`طلب جديد من ${aptDropdownLabel(i)}`, 'alert');
+            showToast('تم استلام قمامة شقتك ✓', 'success');
+          }
+        } else if (isGuardAuthed()) {
+          for (let i = 1; i <= 10; i++) {
+            if (prevState.apartments[i]?.status !== 'pending' && state.apartments[i]?.status === 'pending') {
+              playChime();
+              showToast(`طلب جديد من ${aptDropdownLabel(i)}`, 'alert');
+            }
           }
         }
         renderAll();
