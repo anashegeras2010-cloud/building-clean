@@ -413,12 +413,6 @@
         </button>
         <div id="adminSettingsBlock" class="hidden space-y-3">
           <button type="button" onclick="openAdminModal()" class="w-full py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white font-extrabold text-sm cursor-pointer">⚙️ إدارة رموز الشقق (الأرقام السرية)</button>
-          <div class="flex items-center gap-2 flex-wrap">
-            <span class="text-[11px] font-extrabold text-slate-500">نسخ الروابط:</span>
-            <button type="button" onclick="copyRoleLink('admin')" class="text-[11px] font-extrabold px-2.5 py-1.5 rounded-lg bg-slate-800 text-white cursor-pointer">رابط المدير</button>
-            <button type="button" onclick="copyRoleLink('guard')" class="text-[11px] font-extrabold px-2.5 py-1.5 rounded-lg bg-[#0284C7] text-white cursor-pointer">رابط الحارس</button>
-            <button type="button" onclick="copyRoleLink('resident')" class="text-[11px] font-extrabold px-2.5 py-1.5 rounded-lg bg-[#047857] text-white cursor-pointer">رابط المالك</button>
-          </div>
         </div>
         <button type="button" onclick="signOutApp()" class="w-full py-3 rounded-2xl bg-red-50 hover:bg-red-100 border border-red-200 text-[#DC2626] font-extrabold text-sm cursor-pointer">تسجيل الخروج</button>
       </div>
@@ -486,12 +480,6 @@
         <div class="grid grid-cols-2 gap-2">
           <button type="button" onclick="openModeFromModal('guard')" class="py-2.5 rounded-xl bg-[#0284C7] hover:bg-sky-700 text-white font-extrabold text-sm cursor-pointer">فتح وضع الحارس</button>
           <button type="button" onclick="openModeFromModal('resident')" class="py-2.5 rounded-xl bg-[#047857] hover:bg-emerald-800 text-white font-extrabold text-sm cursor-pointer">معاينة وضع الساكن</button>
-        </div>
-        <div class="flex items-center gap-2 flex-wrap">
-          <span class="text-[11px] font-extrabold text-slate-500">نسخ الروابط:</span>
-          <button type="button" onclick="copyRoleLink('admin')" class="text-[11px] font-extrabold px-2.5 py-1.5 rounded-lg bg-slate-800 text-white cursor-pointer">رابط المدير</button>
-          <button type="button" onclick="copyRoleLink('guard')" class="text-[11px] font-extrabold px-2.5 py-1.5 rounded-lg bg-[#0284C7] text-white cursor-pointer">رابط الحارس</button>
-          <button type="button" onclick="copyRoleLink('resident')" class="text-[11px] font-extrabold px-2.5 py-1.5 rounded-lg bg-[#047857] text-white cursor-pointer">رابط المالك</button>
         </div>
         <button type="button" onclick="closeAdminModal()" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-sm cursor-pointer">إغلاق</button>
         <button type="button" onclick="signOutApp()" class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-sm cursor-pointer">تسجيل الخروج</button>
@@ -628,28 +616,6 @@
     const ROLE_PARAM = (urlParams.get('role') || 'admin').toLowerCase();
     const ACTIVE_ROLE = ['admin', 'guard', 'resident'].includes(ROLE_PARAM) ? ROLE_PARAM : 'admin';
     loginTab = ACTIVE_ROLE === 'guard' ? 'guard' : ACTIVE_ROLE === 'resident' ? 'owner' : 'admin';
-
-    const BASE_URL = `${window.location.origin}${window.location.pathname}`;
-    const ROLE_LINKS = {
-      admin: `${BASE_URL}?role=admin`,
-      guard: `${BASE_URL}?role=guard`,
-      resident: `${BASE_URL}?role=resident`
-    };
-
-    // نسخ الرابط حسب الدور
-    function copyRoleLink(role) {
-      const link = ROLE_LINKS[role] || ROLE_LINKS.admin;
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(link).then(() => {
-          const label = role === 'admin' ? 'المدير' : role === 'guard' ? 'الحارس' : 'المالك';
-          showToast(`تم نسخ رابط ${label}`, 'success');
-        }).catch(() => {
-          window.prompt('انسخ الرابط:', link);
-        });
-      } else {
-        window.prompt('انسخ الرابط:', link);
-      }
-    }
 
     // توزيع الأدوار بالترتيب من الأعلى (الملحق) إلى الأسفل (الدور الأول)
     // اليمين (فردي): 9، 7، 5، 3، 1 — اليسار (زوجي): 10، 8، 6، 4، 2
