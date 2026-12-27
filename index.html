@@ -92,7 +92,13 @@
     .toast-visible {
       animation: toastSlideUp 0.25s ease-out forwards;
     }
-  </style>
+  
+    .navBtn{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 2px 5px;font-size:11px;font-weight:900;color:#64748b;background:none;border:none;cursor:pointer;font-family:'Tajawal',sans-serif;border-radius:16px}
+    .navBtn svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+    .navBtn.active{color:#047857}
+    .navBtn.active .navIco{background:#dcf2e3}
+    .navIco{display:flex;align-items:center;justify-content:center;width:46px;height:29px;border-radius:999px;transition:background .15s ease}
+</style>
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -489,7 +495,7 @@
 
 
   <!-- شريط التنقل السفلي -->
-  <nav id="bottomNav" class="hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-4px_20px_rgba(0,0,0,0.08)]">
+  <nav id="bottomNav" class="hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-4px_20px_rgba(0,0,0,0.08)]" style="padding-bottom:env(safe-area-inset-bottom)">
     <div id="bottomNavInner" class="max-w-xl mx-auto grid px-2 py-2 gap-1"></div>
   </nav>
 
@@ -849,23 +855,30 @@
       }, 2800);
     }
 
+    const NAV_ICONS = {
+      building:'<svg viewBox="0 0 24 24"><path d="M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"/><path d="M16 9h3a1 1 0 0 1 1 1v11"/><path d="M2.5 21h19"/><path d="M7.5 7h2M11 7h2M7.5 11h2M11 11h2"/><path d="M10 21v-3.5h2.5V21"/></svg>',
+      guard:'<svg viewBox="0 0 24 24"><path d="M12 3l7 2.8V11c0 4.6-2.9 8.1-7 10-4.1-1.9-7-5.4-7-10V5.8z"/><path d="m9 11.5 2.2 2.2L15.5 9.5"/></svg>',
+      resident:'<svg viewBox="0 0 24 24"><path d="m4 11 8-7 8 7"/><path d="M6 9.5V20a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V9.5"/><path d="M10 21v-5h4v5"/></svg>',
+      requests:'<svg viewBox="0 0 24 24"><rect x="5.5" y="4" width="13" height="17" rx="2.5"/><path d="M9 4.5V3h6v1.5"/><path d="M9 10h6M9 14h6M9 18h3.5"/></svg>',
+      settings:'<svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg>'
+    };
     let currentPage = null;
     function allowedPages() {
       if (isAdminAuthed()) return [
-        { id:'building', label:'العمارة', icon:'🏢' },
-        { id:'requests', label:'الحارس', icon:'🛡️' },
-        { id:'resident', label:'الساكن', icon:'🏠' },
-        { id:'settings', label:'الإعدادات', icon:'⚙️' }
+        { id:'building', label:'العمارة', icon:'building' },
+        { id:'requests', label:'الحارس', icon:'guard' },
+        { id:'resident', label:'الساكن', icon:'resident' },
+        { id:'settings', label:'الإعدادات', icon:'settings' }
       ];
       if (currentAuthEmail === 'guard@building11.app') return [
-        { id:'building', label:'العمارة', icon:'🏢' },
-        { id:'requests', label:'الطلبات', icon:'🗑️' },
-        { id:'settings', label:'الإعدادات', icon:'⚙️' }
+        { id:'building', label:'العمارة', icon:'building' },
+        { id:'requests', label:'الطلبات', icon:'requests' },
+        { id:'settings', label:'الإعدادات', icon:'settings' }
       ];
       return [
-        { id:'resident', label:'شقتي', icon:'🏠' },
-        { id:'building', label:'العمارة', icon:'🏢' },
-        { id:'settings', label:'الإعدادات', icon:'⚙️' }
+        { id:'resident', label:'شقتي', icon:'resident' },
+        { id:'building', label:'العمارة', icon:'building' },
+        { id:'settings', label:'الإعدادات', icon:'settings' }
       ];
     }
     function setPage(page) {
@@ -890,10 +903,7 @@
       inner.style.gridTemplateColumns = `repeat(${pages.length}, minmax(0,1fr))`;
       inner.innerHTML = pages.map(pg => {
         const active = currentPage === pg.id;
-        return `<button type="button" onclick="setPage('${pg.id}')" class="py-2 rounded-2xl flex flex-col items-center justify-center gap-0.5 cursor-pointer transition ${active ? 'bg-emerald-50 text-[#047857]' : 'text-slate-500 hover:bg-slate-50'}">
-          <span class="text-xl leading-none">${pg.icon}</span>
-          <span class="text-[11px] font-black leading-tight">${pg.label}</span>
-        </button>`;
+        return `<button type="button" onclick="setPage('${pg.id}')" class="navBtn ${active ? 'active' : ''}"><span class="navIco">${NAV_ICONS[pg.icon]}</span>${pg.label}</button>`;
       }).join('');
     }
 
