@@ -974,7 +974,11 @@
         nb.type = 'button';
         nb.className = 'relative w-full min-h-[78px] sm:min-h-[84px] rounded-xl flex flex-col items-center justify-center px-1 py-2 apt-neutral cursor-default';
         nb.setAttribute('aria-label', `شقة ${aptNum}`);
-        nb.innerHTML = `<span class="text-lg sm:text-xl font-extrabold leading-tight whitespace-nowrap">شقة ${aptNum}</span>`;
+        nb.innerHTML = `
+          <span class="text-base font-extrabold leading-none mb-0.5">—</span>
+          <span class="text-lg sm:text-xl font-extrabold leading-tight whitespace-nowrap">شقة ${aptNum}</span>
+          <span class="text-xs sm:text-sm font-extrabold leading-snug">—</span>
+        `;
         return nb;
       }
       const isPending = apt && apt.status === 'pending';
